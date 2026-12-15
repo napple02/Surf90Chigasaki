@@ -7,7 +7,7 @@ from xml.etree import ElementTree
 
 
 ROOT = Path(__file__).resolve().parents[1]
-ICON_NAMES = {"warning", "check", "wind-arrow", "refresh"}
+ICON_NAMES = {"warning", "check", "wind-arrow", "refresh", "share"}
 ICON_RE = re.compile(r'--icon-([\w-]+):\s*url\("data:image/svg\+xml,([^\"]+)"\)')
 SVG_NS = "{http://www.w3.org/2000/svg}"
 

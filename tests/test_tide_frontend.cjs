@@ -216,3 +216,27 @@ test("all lunar-day tide boundaries match the standard 30-day sequence", () => {
   ];
   assert.deepEqual([...actual], expected);
 });
+
+test("sunrise and sunset match the NAOJ almanac within 2 minutes", () => {
+  const { context } = buildContext({});
+  const jst = (ms) => {
+    const d = new Date(ms + 9 * 3600e3);
+    return d.getUTCHours() * 60 + d.getUTCMinutes();
+  };
+  // 国立天文台 暦計算室「日の出入り」2026年 小笠原[父島]（27.0833°N 142.1833°E）。
+  const cases = [
+    ["2026-12-15", 6 * 60 + 13, 16 * 60 + 40],
+    ["2026-06-21", 4 * 60 + 37, 18 * 60 + 29],
+  ];
+  for (const [day, rise, set] of cases) {
+    const r = vm.runInContext(`sunTimes("${day}", 27.0833, 142.1833)`, context);
+    assert.ok(Math.abs(jst(r.rise) - rise) <= 2, `${day} rise`);
+    assert.ok(Math.abs(jst(r.set) - set) <= 2, `${day} set`);
+  }
+});
+
+test("sunTimes returns null for polar day and malformed keys", () => {
+  const { context } = buildContext({});
+  assert.equal(vm.runInContext('sunTimes("2026-06-21", 80, 0)', context), null);
+  assert.equal(vm.runInContext('sunTimes("2026/06/21")', context), null);
+});

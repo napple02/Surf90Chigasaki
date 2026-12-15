@@ -34,6 +34,7 @@
      path データの空白は %20 にする。未エンコードへ戻すと min.css で壊れる。 */
   --icon-wind-arrow: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='%23000'%3E%3Cpath%20d='M12%201.5%2020%2012h-5v10.5H9V12H4Z'/%3E%3C/svg%3E");
   --icon-refresh: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='%23000'%20stroke-width='2.4'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cpath%20d='M21%2012a9%209%200%201%201-9-9c2.52%200%204.93%201%206.74%202.74L21%208'/%3E%3Cpath%20d='M21%203v5h-5'/%3E%3C/svg%3E");
+  --icon-share: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='%23000'%20stroke-width='2.4'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cpath%20d='M4%2012v8a2%202%200%200%200%202%202h12a2%202%200%200%200%202-2v-8'/%3E%3Cpath%20d='m16%206-4-4-4%204'/%3E%3Cpath%20d='M12%202v13'/%3E%3C/svg%3E");
   /* 角丸スケール（DESIGN.md 4章と対応） */
   --radius-lg: 16px;
   --radius-md: 12px;
@@ -54,6 +55,8 @@
   --shadow-hero-hover:
     0 2px 6px rgba(0, 111, 192, 0.2), 0 18px 34px rgba(0, 111, 192, 0.26);
   --focus-ring: 2px solid var(--brand);
+  /* タイドグラフの夜間（日の入り〜日の出）の網掛け。JS が canvas から読む */
+  --chart-night: rgba(20, 36, 48, 0.055);
   accent-color: #006fc0;
 }
 
@@ -102,6 +105,7 @@
       0 1px 2px rgba(0, 0, 0, 0.34), 0 10px 22px rgba(0, 0, 0, 0.3);
     --shadow-hero-hover:
       0 2px 6px rgba(0, 0, 0, 0.38), 0 18px 34px rgba(0, 0, 0, 0.38);
+    --chart-night: rgba(0, 0, 0, 0.28);
     accent-color: #66b3ee;
   }
 }
@@ -362,6 +366,7 @@ h1 .title-sub {
   justify-content: center;
 }
 .hero-card-value {
+  display: inline-block;
   font-size: 1.7rem;
   font-weight: 700;
   line-height: 1.1;
@@ -372,6 +377,48 @@ h1 .title-sub {
   font-weight: 400;
   opacity: 0.8;
   margin-left: 2px;
+}
+/* 値の出どころ（沿岸の予測・実測）や風向を小さく添える。4枚とも1行持たせて
+   カードの高さと数値の位置をそろえる。 */
+.hero-card-sub {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: 3px;
+  font-size: 10px;
+  font-weight: 500;
+  line-height: 1.3;
+  /* 0.92 で #006fc0 地に対し 4.65:1（WCAG AA の 4.5:1 を満たす下限付近） */
+  opacity: 0.92;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* 風予報と同じ形の矢印を、青地のカードでは白で描く */
+.hero-wind-arrow {
+  width: 11px;
+  height: 11px;
+  margin-right: 3px;
+  vertical-align: 0;
+  background-color: currentColor;
+  transition: transform 0.5s var(--ease-out);
+}
+.hero-wind-arrow[hidden] {
+  display: none;
+}
+/* 更新で値が変わった時だけ、数値を下からふわっと差し替える */
+.hero-card-value.is-changed {
+  animation: value-in 0.5s var(--ease-out);
+}
+@keyframes value-in {
+  from {
+    opacity: 0.2;
+    transform: translateY(5px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
 }
 
 @keyframes shimmer {
@@ -1208,7 +1255,62 @@ p.note strong a {
 .float-alert-wrap {
   display: flex;
   justify-content: flex-end;
+  align-items: flex-end;
+  gap: 8px;
   margin-bottom: 4px;
+}
+/* 今の海の情報を共有（共有シート／クリップボード）。更新日時の左に置く */
+.share-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 32px;
+  margin-bottom: 18px;
+  padding: 4px 12px;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-pill);
+  background: var(--brand-soft);
+  color: var(--brand);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background-color 0.2s var(--ease-out),
+    transform 0.15s var(--ease-out);
+}
+.share-btn::before {
+  content: "";
+  width: 1em;
+  height: 1em;
+  background-color: currentColor;
+  -webkit-mask: var(--icon-share) center / contain no-repeat;
+  mask: var(--icon-share) center / contain no-repeat;
+}
+.share-btn[hidden] {
+  display: none;
+}
+.share-btn:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: 2px;
+}
+@media (hover: hover) {
+  .share-btn:hover {
+    background: var(--hairline);
+  }
+}
+.share-btn:active {
+  transform: scale(0.96);
+}
+/* 日の出・日の入り（潮回りの下）。時刻は満潮・干潮のチップと同じ等幅体 */
+.sun-times {
+  font-family: ui-monospace, "SFMono-Regular", Consolas, monospace;
+}
+.sun-sep {
+  margin: 0 6px;
+  /* --divider では 1.48:1 で pa11y（WCAG2AA）に落ちる。補足文字色にそろえる */
+  color: var(--text-sub);
+  font-weight: 400;
 }
 .note-z {
   position: relative;
@@ -1311,6 +1413,15 @@ p.note strong a {
 }
 .current-time.is-stale::after {
   --icon: var(--icon-warning);
+}
+/* 更新中は更新アイコンを回す（旧: 末尾の絵文字 ⏳） */
+.current-time.is-loading::after {
+  animation: spin 0.9s linear infinite;
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
 }
 /* 初期表示（JSが更新日時を入れる前）は文言が無い。アイコンだけが浮かないよう隠す。 */
 .current-time:empty::after {

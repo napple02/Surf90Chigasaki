@@ -500,6 +500,49 @@ function toJstDateStr(date) {
   return new Date(date.getTime() + JST_OFFSET_MS).toISOString().slice(0, 10);
 }
 
+// 日の出・日の入りは端末内で計算する（外部API・Actions を増やさない＝三原則3）。
+const SUN_LAT = Number(_cfg.location?.lat ?? 35.3175);
+const SUN_LON = Number(_cfg.location?.lon ?? 139.4151);
+const DAY_MS = 86400000;
+
+/**
+ * 日の出・日の入り時刻を求める（日出没方程式。太陽の上辺が地平線に接する
+ * 高度 -0.833°＝大気差＋視半径）。国立天文台の暦との差は概ね1〜2分以内。
+ * @param {string} dayKey JST の "YYYY-MM-DD"
+ * @param {number} [lat] 緯度（北が正）
+ * @param {number} [lon] 経度（東が正）
+ * @returns {{rise: number, set: number}|null} UTC ミリ秒。白夜・極夜は null
+ */
+function sunTimes(dayKey, lat = SUN_LAT, lon = SUN_LON) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(dayKey));
+  if (!m || !Number.isFinite(lat) || !Number.isFinite(lon)) return null;
+  const rad = Math.PI / 180;
+  // その日の UTC 正午のユリウス日から J2000.0 起点の日数を出し、経度で
+  // 現地の南中へ寄せる（東経 139° なら同日 UTC 2:40 頃＝JST 11:40 頃）。
+  const jdNoon = Date.UTC(+m[1], +m[2] - 1, +m[3], 12) / DAY_MS + 2440587.5;
+  const jStar = Math.round(jdNoon - 2451545.0) - lon / 360;
+  const M = (((357.5291 + 0.98560028 * jStar) % 360) + 360) % 360;
+  const C =
+    1.9148 * Math.sin(M * rad) +
+    0.02 * Math.sin(2 * M * rad) +
+    0.0003 * Math.sin(3 * M * rad);
+  const lambda = (M + C + 180 + 102.9372) % 360;
+  const jTransit =
+    2451545.0 +
+    jStar +
+    0.0053 * Math.sin(M * rad) -
+    0.0069 * Math.sin(2 * lambda * rad);
+  const sinDec = Math.sin(lambda * rad) * Math.sin(23.4397 * rad);
+  const cosDec = Math.cos(Math.asin(sinDec));
+  const cosH =
+    (Math.sin(-0.833 * rad) - Math.sin(lat * rad) * sinDec) /
+    (Math.cos(lat * rad) * cosDec);
+  if (cosH < -1 || cosH > 1) return null;
+  const h = Math.acos(cosH) / rad / 360;
+  const toMs = (jd) => Math.round((jd - 2440587.5) * DAY_MS);
+  return { rise: toMs(jTransit - h), set: toMs(jTransit + h) };
+}
+
 /**
  * 「更新日時」表示を更新する。
  * リロード・手動更新でデータを参照できた時点の現在時刻を表示する
@@ -523,6 +566,7 @@ function displayFetchTime(iso = null, thresholdMs = FRESHNESS.marine) {
     minute: "2-digit",
   };
   const dt = new Date().toLocaleString("ja-JP", options);
+  el.classList.remove("is-loading");
   const f = iso ? freshness(iso, thresholdMs) : null;
   if (f && f.isStale) {
     el.textContent = `更新日時: ${dt}（データ: ${f.label}）`;
@@ -550,6 +594,35 @@ const nowLinePlugin = {
     ctx.globalAlpha = 0.35;
     ctx.fillStyle = "#ff6600";
     ctx.fillRect(x - 3, top, 6, bottom - top);
+    ctx.restore();
+  },
+};
+
+/**
+ * 日の入り〜翌日の出の時間帯を薄く塗る（グラフ本体より先に描く）。
+ * 色はカードの CSS 変数 --chart-night から取り、ダークモードに追従する。
+ */
+const nightShadePlugin = {
+  id: "nightShade",
+  beforeDatasetsDraw(chart) {
+    const xScale = chart.scales.x;
+    if (!xScale) return;
+    const { top, bottom, left, right } = chart.chartArea;
+    const color =
+      getComputedStyle(chart.canvas).getPropertyValue("--chart-night").trim() ||
+      "rgba(20,36,48,0.06)";
+    const ctx = chart.ctx;
+    ctx.save();
+    ctx.fillStyle = color;
+    // 表示範囲の前日から1日ずつ、日の入り→翌日の出を塗る。
+    for (let t = xScale.min - DAY_MS; t <= xScale.max; t += DAY_MS) {
+      const today = sunTimes(toJstDateStr(new Date(t)));
+      const next = sunTimes(toJstDateStr(new Date(t + DAY_MS)));
+      if (!today || !next) continue;
+      const x1 = Math.max(left, xScale.getPixelForValue(today.set));
+      const x2 = Math.min(right, xScale.getPixelForValue(next.rise));
+      if (x2 > x1) ctx.fillRect(x1, top, x2 - x1, bottom - top);
+    }
     ctx.restore();
   },
 };
@@ -1179,7 +1252,7 @@ function drawTideChart(extremes, hasHeightData) {
 
   tideChartInstance = new Chart(ctx, {
     type: "line",
-    plugins: [nowLinePlugin, stickyYAxisPlugin],
+    plugins: [nightShadePlugin, nowLinePlugin, stickyYAxisPlugin],
     data: {
       datasets: [
         {
@@ -2554,24 +2627,35 @@ function renderWeatherCards(wmData) {
       // 「降っていない」と読ませてしまう（三原則1: ダミー値で誤読させない）。
       jma.precipitation1h != null ? `${jma.precipitation1h} mm` : "-- mm",
     );
-    setText("hero-temp", jma.temp != null ? jma.temp : "--");
-    setText("hero-wind", jma.wind != null ? jma.wind : "--");
+    setHeroValue("hero-temp", jma.temp != null ? jma.temp : "--");
+    setHeroValue("hero-wind", jma.wind != null ? jma.wind : "--");
+    setText("hero-temp-sub", "辻堂の実測");
+    // アメダスの風向は 1=北北東 … 16=北（22.5°刻み）、0=静穏。
+    const wd = jma.windDirection;
+    setHeroWind(
+      getWindDirectionJma(wd),
+      Number.isInteger(wd) && wd > 0 ? wd * 22.5 : null,
+    );
   } else if (cw) {
     setText("temp", `${cw.temperature}℃`);
     setText("humidity", "-- %");
     setText("wind", `${cw.windspeed} m/s`);
     setText("wind-dir", getWindDirection16(cw.winddirection));
     setText("precip-1h", "-- mm");
-    setText("hero-temp", cw.temperature);
-    setText("hero-wind", cw.windspeed);
+    setHeroValue("hero-temp", cw.temperature);
+    setHeroValue("hero-wind", cw.windspeed);
+    setText("hero-temp-sub", "予測値");
+    setHeroWind(getWindDirection16(cw.winddirection), cw.winddirection);
   } else {
     setText("temp", "データなし");
     setText("humidity", "--");
     setText("wind", "データなし");
     setText("wind-dir", "--");
     setText("precip-1h", "--");
-    setText("hero-temp", "--");
-    setText("hero-wind", "--");
+    setHeroValue("hero-temp", "--");
+    setHeroValue("hero-wind", "--");
+    setText("hero-temp-sub", "--");
+    setHeroWind("--", null);
   }
 
   const sea = pickSeaState(wmData?.marine);
@@ -2579,16 +2663,16 @@ function renderWeatherCards(wmData) {
     "wave-height",
     sea.wave_height != null ? `${sea.wave_height} m` : "データなし",
   );
-  setText(
+  setHeroValue(
     "hero-wave",
     sea.wave_height != null ? Number(sea.wave_height).toFixed(1) : "--",
   );
   if (sea.sea_surface_temperature != null) {
     setText("sea-temp", `${sea.sea_surface_temperature}℃`);
-    setText("hero-sea-temp", sea.sea_surface_temperature);
+    setHeroValue("hero-sea-temp", sea.sea_surface_temperature);
   } else {
     setText("sea-temp", "データなし");
-    setText("hero-sea-temp", "--");
+    setHeroValue("hero-sea-temp", "--");
   }
   // 予測値なので系列が現在時刻に届いていれば古くない。届かない時だけ警告する。
   const seaNote = document.getElementById("sea-stale");
@@ -2603,6 +2687,168 @@ function renderWeatherCards(wmData) {
           : "最新データを取得できませんでした（表示中の値は古い可能性）";
       seaNote.hidden = false;
     }
+  }
+}
+
+/**
+ * ヒーローの数値を差し替える。更新で値が変わった時だけ短く強調し、
+ * 「どこが変わったか」を目で追えるようにする（初回表示・同値では動かさない）。
+ * @param {string} id
+ * @param {string|number} text
+ */
+function setHeroValue(id, text) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  const prev = el.textContent.trim();
+  const next = String(text);
+  el.textContent = text;
+  if (prev === next || prev === "--" || prev === "" || next === "--") return;
+  el.classList.remove("is-changed");
+  // クラスを付け直してもアニメーションは再生されないため、リフローを挟む。
+  void el.offsetWidth;
+  el.classList.add("is-changed");
+}
+
+/**
+ * ヒーローの WIND カードに風向（16方位の語＋矢印）を出す。
+ * 矢印は風下（風が向かう方位）を指し、風予報の矢印と向きをそろえる。
+ * @param {string} label 「北」「静穏」「--」など
+ * @param {number|null} deg 風が吹いてくる方位（度）。無ければ矢印を隠す
+ */
+function setHeroWind(label, deg) {
+  setText("hero-wind-dir", label);
+  const arrow = document.getElementById("hero-wind-arrow");
+  if (!arrow) return;
+  const n = deg == null || deg === "" ? NaN : Number(deg);
+  if (!Number.isFinite(n) || label === "静穏" || label === "--") {
+    arrow.hidden = true;
+    return;
+  }
+  const snapped = Math.round(n / 22.5) * 22.5;
+  arrow.style.setProperty(
+    "--deg",
+    `${(((snapped + 180) % 360) + 360) % 360}deg`,
+  );
+  arrow.hidden = false;
+}
+
+/**
+ * 潮汐カードに今日の日の出・日の入りを出す（端末内の計算値）。
+ * @param {number} [nowMs]
+ */
+function renderSunTimes(nowMs = Date.now()) {
+  const row = document.getElementById("sun-row");
+  if (!row) return;
+  const st = sunTimes(toJstDateStr(new Date(nowMs)));
+  if (!st) {
+    row.hidden = true;
+    return;
+  }
+  setText("sun-rise", formatJstHhMm(st.rise));
+  setText("sun-set", formatJstHhMm(st.set));
+  row.hidden = false;
+}
+
+/** 要素のテキストを空白を詰めて返す（無ければ空文字）。 */
+function textOf(sel) {
+  const el = document.querySelector(sel);
+  return el ? el.textContent.replace(/\s+/g, " ").trim() : "";
+}
+
+/**
+ * 共有用の要約文を、画面に表示中の値から組み立てる。
+ * 取得できていない項目（"--" 等）は載せない（三原則1: ダミー値を広めない）。
+ * @returns {string}
+ */
+function buildShareSummary() {
+  const ok = (v) => v && !/^(--|データなし|読み込み中)/.test(v);
+  const now = new Date().toLocaleString("ja-JP", {
+    timeZone: "Asia/Tokyo",
+    month: "numeric",
+    day: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+  const lines = [`ちがログ（${now}）`];
+
+  const tideType = textOf("#tide-type").replace(/\s*\(.*$/, "");
+  const chips = (cls) =>
+    [...document.querySelectorAll(`.${cls} .tide-chip`)]
+      .map((c) => c.firstChild?.textContent?.trim())
+      .filter(Boolean)
+      .join("・");
+  const high = chips("tide-high");
+  const low = chips("tide-low");
+  const tideParts = [];
+  if (ok(tideType)) tideParts.push(tideType);
+  if (high) tideParts.push(`満潮 ${high}`);
+  if (low) tideParts.push(`干潮 ${low}`);
+  if (tideParts.length) lines.push(`潮: ${tideParts.join("／")}`);
+
+  const wave = textOf("#hero-wave");
+  const sea = textOf("#hero-sea-temp");
+  const air = textOf("#hero-temp");
+  const wind = textOf("#hero-wind");
+  const dir = textOf("#hero-wind-dir");
+  const now2 = [];
+  if (ok(wave)) now2.push(`波 ${wave}m`);
+  if (ok(sea)) now2.push(`水温 ${sea}℃`);
+  if (ok(air)) now2.push(`気温 ${air}℃`);
+  if (ok(wind)) now2.push(`${ok(dir) ? `${dir}の風 ` : "風 "}${wind}m/s`);
+  if (now2.length) lines.push(now2.join("・"));
+
+  // 警報は確認できている時だけ載せる（未確認を「なし」と伝えない）。
+  if (!document.querySelector(".warning-unconfirmed")) {
+    const names = [
+      ...document.querySelectorAll("#jma-warning-list .warning-name"),
+    ]
+      .map((n) => n.textContent.trim())
+      .filter(Boolean);
+    if (names.length) lines.push(`発表中: ${names.join("・")}`);
+  }
+
+  lines.push(location.href.split(/[?#]/)[0]);
+  return lines.join("\n");
+}
+
+let _statusToastTimer = null;
+/**
+ * 手動更新の完了・共有の結果を約2秒知らせる。
+ * 更新プロンプト用 #toast とは別要素（#refresh-toast）のため状態が競合しない。
+ */
+function showStatusToast(text) {
+  const t = document.getElementById("refresh-toast");
+  if (!t) return;
+  clearTimeout(_statusToastTimer);
+  t.textContent = text;
+  t.style.display = "block";
+  requestAnimationFrame(() => t.classList.add("show"));
+  _statusToastTimer = setTimeout(() => {
+    t.classList.remove("show");
+    setTimeout(() => {
+      t.style.display = "none";
+    }, 400);
+  }, 2000);
+}
+
+/** Web Share API があれば共有シートへ、無ければクリップボードへ写す。 */
+async function shareSummary() {
+  const text = buildShareSummary();
+  if (navigator.share) {
+    try {
+      await navigator.share({ text });
+    } catch (e) {
+      // 利用者が閉じた（AbortError）だけなら何も出さない。
+      if (e && e.name !== "AbortError") console.warn("share failed", e);
+    }
+    return;
+  }
+  try {
+    await navigator.clipboard.writeText(text);
+    showStatusToast("今の海の情報をコピーしました");
+  } catch (e) {
+    console.warn("clipboard failed", e);
+    showStatusToast("コピーできませんでした");
   }
 }
 
@@ -2633,7 +2879,8 @@ async function fetchWeatherData(isManual = false) {
     // 事前UI更新は try 内で行う。ここで例外が出ると finally を経ずに
     // _isFetching が true のまま残り、以降の更新が全て無視されるため。
     if (timeEl && timeEl.textContent !== "") {
-      timeEl.textContent = "データを更新中... ⏳";
+      timeEl.textContent = "データを更新中…";
+      timeEl.classList.add("is-loading");
       const wc = document.getElementById("weather-content");
       if (wc) wc.classList.add("is-updating");
       if (isManual) {
@@ -2674,6 +2921,7 @@ async function fetchWeatherData(isManual = false) {
     // まずスナップショットで描画する。ライブ補完は表示確定後に回し、
     // 初期表示を外部APIの応答で待たせない（三原則2）。
     renderWeatherCards(wmData);
+    renderSunTimes();
 
     const skeletonEl = document.getElementById("skeleton-loading");
     if (skeletonEl) skeletonEl.style.display = "none";
@@ -2706,6 +2954,7 @@ async function fetchWeatherData(isManual = false) {
     if (timeEl && timeEl.textContent.includes("更新中")) displayFetchTime();
   } finally {
     _isFetching = false;
+    if (timeEl) timeEl.classList.remove("is-loading");
   }
 }
 
@@ -2729,24 +2978,9 @@ function hideToast() {
   }, 400);
 }
 
-let _refreshToastTimer = null;
-/**
- * 手動更新の完了トーストを約2秒表示する。
- * 更新プロンプト用 #toast とは別要素のため状態・タイマーが競合しない。
- */
+/** 手動更新の完了トーストを約2秒表示する（#toast とは別要素）。 */
 function showRefreshDone() {
-  const t = document.getElementById("refresh-toast");
-  if (!t) return;
-  clearTimeout(_refreshToastTimer);
-  t.textContent = "最新の情報に更新しました";
-  t.style.display = "block";
-  requestAnimationFrame(() => t.classList.add("show"));
-  _refreshToastTimer = setTimeout(() => {
-    t.classList.remove("show");
-    setTimeout(() => {
-      t.style.display = "none";
-    }, 400);
-  }, 2000);
+  showStatusToast("最新の情報に更新しました");
 }
 
 // ─── 10. ダークモード追従 ───────────────────────────────────
@@ -2838,6 +3072,12 @@ document.addEventListener("DOMContentLoaded", () => {
   const currentTime = document.getElementById("current-time");
   if (currentTime)
     currentTime.addEventListener("click", () => fetchWeatherData(true));
+  // 共有シートもクリップボードも無い環境ではボタン自体を出さない。
+  const shareBtn = document.getElementById("share-btn");
+  if (shareBtn && (navigator.share || navigator.clipboard)) {
+    shareBtn.hidden = false;
+    shareBtn.addEventListener("click", shareSummary);
+  }
 
   // ヘッダーが画面外に出たら簡易サイトバーを表示
   const siteBar = document.getElementById("site-bar");

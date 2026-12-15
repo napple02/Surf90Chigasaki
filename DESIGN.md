@@ -122,12 +122,15 @@ font-family: ui-monospace, "SFMono-Regular", Consolas, monospace;
 ### カード / ボックス
 
 - ヒーローカード: ブランドグラデ背景の上に**上辺へ寄せたラジアルのハイライト**（`radial-gradient(120% 100% at 50% 0%, rgba(255,255,255,0.2), transparent 58%)`）を重ね、画像もJSも使わずに面のわずかな湾曲を出す。文字 `#fff`・`border-radius:var(--radius-md)`・`padding:13px 8px 11px`（`max-width:420px` で `10px 2px 8px`、ラベル 11px・数値 1.3rem・単位 10px）・WAVE / SEA / AIR / WIND の**4枚を1行**（`repeat(4,1fr)`・gap 10px、`max-width:420px` で 6px）。WAVE は MARINE カードと同じ Open-Meteo 波高を 0.1m 単位で出す（サイトの主目的「波」を最上段に置く）。薄い白境界・`--shadow-hero`。hover は `translateY(-2px)` と `--shadow-hero-hover`。`:active` は `scale(0.98)` ＋ `--shadow-card`（影を `none` にすると「沈む」ではなく「消える」印象になる）。**ハイライトは強めすぎない**（白文字ラベルのコントラストが落ちる。pa11y WCAG2AA を必ず通すこと）。
+- ヒーローカードの補足行 `.hero-card-sub`（10px・500・不透明度 0.92（#006fc0 地で 4.65:1）・1行で省略）: 4枚とも1行持たせて高さと数値の位置をそろえる。WAVE・SEA＝「沿岸の予測」（波高グラフの「海域最大」と区別するため）、AIR＝「辻堂の実測」／Open-Meteo 代替時「予測値」、WIND＝風向の矢印（`.wind-arrow` と同形を `currentColor`＝白で 11px）＋16方位。矢印は風下を指し、向きの変化は `0.5s` で回す。
 - 情報ボックス: `background:var(--box-bg)`・`border:1px solid var(--box-border)`・`border-radius:var(--radius-sm)`・`padding:16px 24px`（`max-width:420px` で `14px 16px`）・`--shadow-card`・左端 3px のブランドグラデーションバー。**hover ではカードを浮かせず**（操作対象ではないため）、影を `--shadow-card-hover`、枠を `--hairline` へ変えるだけにする。警報カード・熱中症カードは色で意味を持つため除外する。
 - 初期表示: ヘッダー、データカード、フッターを `opacity` と `translateY(8px)` のみで短くフェードアップする。カードは上から `0.03s` 刻みで遅らせ、**5枚目以降は `0.12s` で頭打ち**にして待ち時間を作らない。`prefers-reduced-motion: reduce` では既存の全体ルールにより実質無効化する。
 - **ローディングのスケルトンはカード型**（`.skeleton-card`、既定 132px / `.tall` 196px を3枚）にする。実レイアウトはカードの連なりなので、細い線（旧 `.skeleton-line`）を並べると読込完了で高さが急増し、レイアウトシフトになる。ヒーロー4枚ぶん（`.skeleton-hero-card`）を並べる。
 - スケルトン表示中は更新日時（`.float-alert-wrap`）とフッターを `visibility:hidden` にする（`.container:has(#skeleton-loading:not([style*="none"]))`）。本体はスケルトンより高く、画面内にあった両者が押し下げられて CLS になるため（デスクトップ実測 0.028 → 0）。
 
 ### ボタン
+
+- 共有ボタン `.share-btn`（更新日時の左）: ピル型・`--brand-soft` 地・`--hairline` 枠・12px/600・共有アイコン（`--icon-share`、mask）。Web Share API があれば共有シート、無ければクリップボードへ要約文を写し `#refresh-toast` で知らせる。どちらも無い環境では出さない。
 
 - アウトライン型（`.toggle-btn`）: `border:1px solid var(--hairline)` / `color:var(--brand)` / 背景 `--brand-soft` / `border-radius:var(--radius-pill)`（サーフ90公式サイトのボタンと同じピル型） / `min-height:44px`。
 - 全ボタン共通: `touch-action:manipulation`・`-webkit-tap-highlight-color:transparent`。`:hover` スタイルは必ず `@media (hover: hover)` 内に置く（タッチ端末でタップ後にホバー状態が残るのを防ぐ）。押下時は `:active`（`scale(0.97〜0.98)` または opacity 低下）、キーボード時は `:focus-visible`（2px アウトライン）で必ずフィードバックする。
@@ -137,6 +140,8 @@ font-family: ui-monospace, "SFMono-Regular", Consolas, monospace;
 - 「更新日時」ボタン（`.current-time`）の右寄せは、親 `.float-alert-wrap` の `display:flex; justify-content:flex-end` で行う。`float`＋`overflow:hidden` のクリアフィックスは使わない（`overflow:hidden` が `outline-offset` のフォーカスリングを欠けさせる）。
 
 ### チャート（潮汐・波高/周期）
+
+- タイドグラフは日の入り〜翌日の出を `--chart-night`（Light `rgba(20,36,48,0.055)`／Dark `rgba(0,0,0,0.28)`）で薄く塗る（`nightShadePlugin`、データ線より先に描く）。日の出・日の入りは端末内の計算値（`sunTimes()`、国立天文台の暦と1分程度の差）。
 
 - **横スクロール**: 2日分（`CHART_DAYS=2` × `PX_PER_HOUR=14` = 672px）を `.chart-scroll` の横スクロールで見せる。潮汐と波のスクロール位置は相互に同期する。
 - **初期位置**: 読み込み時は「今」の少し手前（`now - 80px`）へ寄せ、画面の大半を今後の予測に使う。`display:none` の状態では `scrollLeft` 代入が無効になるため、`#weather-content` を表示した後に `requestAnimationFrame` で寄せ直す。
@@ -294,6 +299,8 @@ CSS 変数として定義し、各コンポーネントは変数を参照する�
 - **イージング**: `--ease-out: cubic-bezier(0.22, 1, 0.36, 1)`。終端がゆっくり止まるため、短い duration でも動きが安っぽくならない。フェードイン・トースト・hover・ボタン押下はこれに揃える。
 - **duration**: hover/影 `0.18〜0.24s`、押下 `0.12s`、トースト `0.32s`、サイトバー `0.28s`、初期表示 `0.42〜0.55s`。
 - 週間潮汐表を開くと山形が反転し、一覧が `0.2s` でなじむ。モーション軽減設定では一覧を即時表示する。
+- ヒーローの数値は、更新で値が変わった時だけ `value-in`（`0.5s`、不透明度 0.2→1・`translateY(5px)`→0）で差し替える。初回表示と同値では動かさない。
+- 更新中は「更新日時」の更新アイコンを `0.9s` で回す（旧: 末尾の絵文字 ⏳）。
 - `prefers-reduced-motion: reduce` では既存の全体ルールで実質無効化される（個別対応は不要）。
 
 ### フォーカスリング
