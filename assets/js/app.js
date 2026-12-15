@@ -2416,7 +2416,11 @@ function windShoreType(deg) {
  * @returns {{type:string|null, level:string, text:string}|null}
  */
 function summarizeWind(entries) {
-  const head = (entries || []).slice(0, WIND_SUMMARY_HOURS);
+  // 夜は先頭の列が翌朝に飛ぶため、件数ではなく「いまから3時間以内」で切る。
+  const limit = Date.now() + WIND_SUMMARY_HOURS * 3600e3;
+  const head = (entries || [])
+    .filter((e) => !Number.isFinite(e.ts) || e.ts < limit)
+    .slice(0, WIND_SUMMARY_HOURS);
   // null・空文字は Number() で 0 になる。無い値を「0m/s」と要約しないよう先に弾く。
   const nums = (key) =>
     head

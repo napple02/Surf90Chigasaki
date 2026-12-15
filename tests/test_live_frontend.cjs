@@ -1019,6 +1019,13 @@ test("wind summary uses the first three hours and hides without data", () => {
   assert.equal(r.level, "やや強い");
   assert.equal(r.text, "平均5m/s台、最大10m/s前後");
   assert.equal(sum([{ deg: null, speed: null, gust: null }]), null);
+  // 翌朝の列（いまから3時間より先）は要約に入れない。NOW は 2026-08-29 10:30 JST。
+  const night = sum([
+    { ts: Date.parse("2026-08-29T10:00:00+09:00"), deg: 0, speed: "3.0" },
+    { ts: Date.parse("2026-08-30T05:00:00+09:00"), deg: 180, speed: "9.0" },
+  ]);
+  assert.equal(night.level, "弱い");
+  assert.equal(night.type, "陸風（オフショア）");
   assert.equal(sum([]), null);
 });
 
