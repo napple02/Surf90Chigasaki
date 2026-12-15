@@ -9,6 +9,10 @@
   --band-alt: #f2f4f6;
   /* 帯・面の中の行区切り */
   --line: #e3e8ec;
+  --fresh-ok: #2e9d6a;
+  --fresh-stale: #e0a800;
+  --fresh-stale-bg: #fff1bf;
+  --fresh-stale-text: #6b4e00;
   --box-border: rgba(0, 0, 0, 0.06);
   --warning-bg: #fdf0ee;
   --warning-border: #c0392b;
@@ -76,6 +80,10 @@
     --box-bg: #1e1e1e;
     --band-alt: #181818;
     --line: rgba(255, 255, 255, 0.08);
+    --fresh-ok: #5cc995;
+    --fresh-stale: #f0c040;
+    --fresh-stale-bg: #4a3d12;
+    --fresh-stale-text: #ffe08a;
     --box-border: rgba(255, 255, 255, 0.08);
     --warning-bg: #3f1d1d;
     --warning-border: #ef4444;
@@ -601,6 +609,40 @@ html[lang="en"] .hero-card-jp {
   margin-left: auto;
   flex-shrink: 0;
   white-space: nowrap;
+}
+/* 鮮度の印（app.js の setSourceFreshness が h2[data-fresh] と .section-time を付ける）。
+   ● 緑＝新しい、黄色いピル＝少し古い、赤＝取得失敗。文章の注記は別に出る。 */
+h2[data-fresh] .section-source::before {
+  content: "";
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-right: 5px;
+  border-radius: 50%;
+  vertical-align: 0.08em;
+  background: var(--fresh-ok);
+}
+h2[data-fresh="stale"] .section-source::before {
+  background: var(--fresh-stale);
+}
+h2[data-fresh="error"] .section-source::before {
+  background: var(--warning-border);
+}
+.section-time {
+  font-size: 11px;
+  font-weight: 400;
+  letter-spacing: 0;
+  color: var(--text-sub);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.source-pill {
+  margin-left: 6px;
+  padding: 1px 8px;
+  border-radius: var(--radius-pill);
+  background: var(--fresh-stale-bg);
+  color: var(--fresh-stale-text);
+  font-weight: 700;
 }
 .data-list {
   margin: 0;
@@ -1203,8 +1245,13 @@ p.note strong a {
 }
 .section-error {
   display: none;
+  margin-top: 8px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--warning-bg);
   color: var(--warning-border);
   font-size: 14px;
+  font-weight: 600;
 }
 /* データ鮮度の警告表示（更新停止・古いデータの明示）。
    hidden 属性でトグルするため display は指定しない。 */

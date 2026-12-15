@@ -58,6 +58,8 @@
     "読み込み中...": "Loading...",
     "取得中...": "Loading...",
     取得失敗: "Failed",
+    少し古い: "A bit old",
+    データ時刻: "Data time",
     データなし: "No data",
     明日: "Tomorrow",
     "file:// プロトコル非対応": "file:// not supported",

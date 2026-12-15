@@ -217,6 +217,55 @@ function markStale(noteElId, iso, thresholdMs) {
   } else {
     el.hidden = true;
   }
+  setSourceFreshness(el, f.ms, f.isStale);
+}
+
+/**
+ * 見出し右の出典の横に、データの時刻と鮮度の印を出す。
+ * 「● 気象庁 21:40」＝新しい、黄色い「少し古い」＝閾値超え、時刻なし＝不明。
+ * 文章の注記（.stale-note）は従来どおり出すので、これは一目で分かる補助。
+ * @param {Element} anyInBox セクション内の任意の要素（.weather-box を辿る）
+ * @param {number|null} ms データ時刻（epoch ms）。不明なら null
+ * @param {boolean} isStale 古いか
+ */
+function setSourceFreshness(anyInBox, ms, isStale) {
+  const h2 = anyInBox?.closest?.(".weather-box")?.querySelector("h2");
+  const src = h2?.querySelector(".section-source");
+  if (!src) return;
+  let t = src.nextElementSibling;
+  if (!t || !t.classList.contains("section-time")) {
+    t = document.createElement("span");
+    t.className = "section-time";
+    src.after(t);
+  }
+  t.textContent = "";
+  if (ms == null) {
+    h2.removeAttribute("data-fresh");
+    return;
+  }
+  h2.dataset.fresh = isStale ? "stale" : "ok";
+  const label = document.createElement("span");
+  label.className = "visually-hidden";
+  label.textContent = "データ時刻";
+  t.append(label, formatSourceTime(ms));
+  if (isStale) {
+    const pill = document.createElement("span");
+    pill.className = "source-pill";
+    pill.textContent = "少し古い";
+    t.append(pill);
+  }
+}
+
+/** 出典横の時刻。今日なら "21:40"、別の日なら "12/14 21:40"（JST）。 */
+function formatSourceTime(ms) {
+  const d = new Date(ms + JST_OFFSET_MS);
+  const today = new Date(Date.now() + JST_OFFSET_MS);
+  const sameDay =
+    d.getUTCFullYear() === today.getUTCFullYear() &&
+    d.getUTCMonth() === today.getUTCMonth() &&
+    d.getUTCDate() === today.getUTCDate();
+  const hm = formatJstHhMm(ms);
+  return sameDay ? hm : `${d.getUTCMonth() + 1}/${d.getUTCDate()} ${hm}`;
 }
 
 /** ミリ秒(epoch)を JST の "HH:MM"（時をゼロ埋め）に整形する。ブラウザTZ非依存。 */
@@ -413,7 +462,18 @@ function setText(id, text) {
  */
 function setSectionError(id, show) {
   const el = document.getElementById(id);
-  if (el) el.style.display = show ? "block" : "none";
+  if (!el) return;
+  el.style.display = show ? "block" : "none";
+  // 取得失敗時は出典横の時刻を消し、印を「取得失敗」の色にする（値の鮮度を装わない）。
+  const h2 = el.closest?.(".weather-box")?.querySelector("h2");
+  if (!h2) return;
+  if (show) {
+    h2.dataset.fresh = "error";
+    const t = h2.querySelector(".section-time");
+    if (t) t.textContent = "";
+  } else if (h2.dataset.fresh === "error") {
+    h2.removeAttribute("data-fresh");
+  }
 }
 
 /**
@@ -2596,6 +2656,7 @@ function renderWeatherCards(wmData) {
     } else {
       marineNote.hidden = true;
     }
+    setSourceFreshness(marineNote, marineFresh.ms, marineStale);
   }
 
   // 観測時刻を明示する。「いつの実測値か」が分かれば、多少古くても
@@ -2687,6 +2748,11 @@ function renderWeatherCards(wmData) {
           : "最新データを取得できませんでした（表示中の値は古い可能性）";
       seaNote.hidden = false;
     }
+    setSourceFreshness(
+      seaNote,
+      sea.ms,
+      !(wmData != null && ageMs != null && ageMs <= FRESHNESS.seaState),
+    );
   }
 }
 
