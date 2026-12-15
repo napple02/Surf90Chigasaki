@@ -230,7 +230,7 @@ lang: ja
          上げたら sw.js の ASSETS と CACHE_NAME も合わせる。 -->
     <link
       rel="stylesheet"
-      href="{{ site.baseurl }}/assets/css/style.min.css?v=8"
+      href="{{ site.baseurl }}/assets/css/style.min.css?v=9"
     />
 
     <!-- グラフ描画ライブラリは async。app.js は whenChartReady() で到着を待って
@@ -255,7 +255,7 @@ lang: ja
          Stale-While-Revalidate で返すため、据え置くと再訪1回目は「新しい HTML ＋
          古い JS」になり、追加したボタンが動かない（v3: 英語切替で実際に発生）。
          sw.js の ASSETS と CACHE_NAME、404.html の style.min.css も合わせて更新する。 -->
-    <script src="{{ site.baseurl }}/assets/js/app.min.js?v=5" defer></script>
+    <script src="{{ site.baseurl }}/assets/js/app.min.js?v=6" defer></script>
     <script
       src="{{ site.baseurl }}/assets/js/sw-register.js"
       data-sw-url="{{ site.baseurl }}/sw.js"
@@ -368,6 +368,7 @@ lang: ja
                 >
                 <span class="hero-card-unit">&nbsp;m</span>
               </div>
+              <span class="hero-card-sub">沿岸の予測</span>
             </button>
             <button
               type="button"
@@ -399,6 +400,7 @@ lang: ja
                 >
                 <span class="hero-card-unit">℃</span>
               </div>
+              <span class="hero-card-sub">沿岸の予測</span>
             </button>
             <button
               type="button"
@@ -435,6 +437,7 @@ lang: ja
                 >
                 <span class="hero-card-unit">℃</span>
               </div>
+              <span class="hero-card-sub" id="hero-temp-sub">--</span>
             </button>
             <button
               type="button"
@@ -466,6 +469,15 @@ lang: ja
                 >
                 <span class="hero-card-unit">&nbsp;m/s</span>
               </div>
+              <span class="hero-card-sub"
+                ><span
+                  class="wind-arrow hero-wind-arrow"
+                  id="hero-wind-arrow"
+                  aria-hidden="true"
+                  hidden
+                ></span
+                ><span id="hero-wind-dir">--</span></span
+              >
             </button>
           </div>
 
@@ -486,6 +498,14 @@ lang: ja
                   <div class="data-row">
                     <dt>潮回り:</dt>
                     <dd id="tide-type"><span data-nosnippet>--</span></dd>
+                  </div>
+                  <div class="data-row" id="sun-row" hidden>
+                    <dt>日の出・日の入:</dt>
+                    <dd class="sun-times">
+                      <span id="sun-rise">--</span
+                      ><span class="sun-sep" aria-hidden="true">/</span
+                      ><span id="sun-set">--</span>
+                    </dd>
                   </div>
                 </dl>
                 <dl class="data-list" id="tide-extremes-container">
@@ -836,6 +856,9 @@ lang: ja
         </div>
 
         <div class="float-alert-wrap">
+          <button type="button" id="share-btn" class="share-btn" hidden>
+            共有
+          </button>
           <button
             type="button"
             id="current-time"

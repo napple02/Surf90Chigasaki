@@ -70,7 +70,15 @@
     データを手動で更新: "Refresh data",
     データを更新する: "Refresh data",
     最新の情報に更新しました: "Updated to the latest data",
-    // 注: 「データを更新中... ⏳」は訳さない。app.js が #current-time の
+    // ヒーローの補足・日の出入り・共有（共有の要約文そのものは日本語のまま）
+    沿岸の予測: "Coastal fcst",
+    辻堂の実測: "Tsujido obs.",
+    予測値: "Forecast",
+    "日の出・日の入:": "Sunrise / Sunset:",
+    共有: "Share",
+    今の海の情報をコピーしました: "Copied the current sea conditions",
+    コピーできませんでした: "Could not copy",
+    // 注: 「データを更新中…」は訳さない。app.js が #current-time の
     // 文言に「更新中」が含まれるかで更新失敗時の復帰を判定しているため。
     "最新データを取得できませんでした（表示中の値は古い可能性）":
       "Could not get the latest data (values shown may be outdated)",
