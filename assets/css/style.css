@@ -23,8 +23,13 @@
   --selection-bg: rgba(0, 111, 192, 0.16);
   /* 風予報バー: 濃い面が平均、薄い面が最大(ガスト)。行の下端の細い帯に描き、
      文字を載せないぶん濃度を上げて2色の差をはっきりさせる */
-  --wind-bar-avg: rgba(0, 111, 192, 0.55);
-  --wind-bar-gust: rgba(0, 111, 192, 0.18);
+  --wind-bar-avg: #006fc0;
+  --wind-bar-gust: #9cc2e0;
+  /* 風予報の目安帯（4〜8＝やや強い、8〜＝強い）と点線。全体の青系に合わせる */
+  --wind-zone-mid: #eaf3fa;
+  --wind-zone-strong: #dcebf6;
+  --wind-line-mid: #b7cde0;
+  --wind-line-strong: #8fb3cf;
   /* 月相の影側。明側は --brand を使う。明側の半円をターミネータの楕円で
      塗り消す描き方のため、半透明だと新月が塗り潰せない＝必ず不透明色にする */
   --moon-dark: #d5e3ec;
@@ -92,8 +97,12 @@
     --brand-soft: rgba(102, 179, 238, 0.12);
     --hairline: rgba(159, 208, 246, 0.14);
     --selection-bg: rgba(102, 179, 238, 0.26);
-    --wind-bar-avg: rgba(102, 179, 238, 0.6);
-    --wind-bar-gust: rgba(102, 179, 238, 0.22);
+    --wind-bar-avg: #66b3ee;
+    --wind-bar-gust: rgba(102, 179, 238, 0.32);
+    --wind-zone-mid: rgba(102, 179, 238, 0.07);
+    --wind-zone-strong: rgba(102, 179, 238, 0.14);
+    --wind-line-mid: rgba(159, 208, 246, 0.3);
+    --wind-line-strong: rgba(159, 208, 246, 0.5);
     --moon-dark: #3c4a50;
     --divider: #475569;
     --skeleton-base: #2a2a2a;
@@ -848,108 +857,214 @@ body.has-floating-alert #refresh-toast {
   transform: scale(0.97);
 }
 
+/* ─── 風予報：時刻ごとの縦棒 ───────────────────────────────
+   1列＝1時間。上から 時刻・風向・最大値・縦棒・平均値。縦棒は 0〜WIND_BAR_MAX_MS
+   (app.js, 15m/s) を --plot-h の高さへ正規化し、濃い面＝平均、その上の薄い面＝最大。
+   背景に 4・8 m/s の点線と「やや強い」「強い」の淡い青の帯を敷く（位置は 15m/s 基準の
+   比率 4/15・8/15 で固定。WIND_BAR_MAX_MS を変えたらここも直す）。 */
 .wind-grid {
-  margin-top: 10px;
+  --plot-h: 96px;
+  display: flex;
+  flex-wrap: wrap;
+  row-gap: 14px;
+  margin-top: 6px;
 }
-/* 見出し行の直後は詰める（見出しと1行目を1つのまとまりとして見せる） */
-.wind-head + .wind-grid {
-  margin-top: 0;
-}
-/* 折りたたむのは4件目以降のみ（直近3件は常時表示する） */
 .wind-grid-more {
   display: none;
+  margin-top: 14px;
 }
 /* display を持つ class 指定は UA の [hidden]{display:none} より強い。
    データなし時に JS が hidden を立てても消えないため、明示的に打ち消す。 */
-.wind-head[hidden] {
+.wind-head[hidden],
+.wind-summary[hidden] {
   display: none;
 }
-/* 見出し行とデータ行で同じ列定義を共有する（数値の縦位置を揃えるため） */
-.wind-head,
 .wind-row {
+  /* 6列＋日付区切り(18px)が1段に収まる幅 */
+  flex: 0 1 calc((100% - 18px) / 6);
   display: grid;
-  grid-template-columns: 48px 1fr 52px 52px;
-  gap: 6px;
-  align-items: center;
-}
-/* 風予報の日付区切り（翌日の最初の行の直前に入る）。 */
-.wind-day {
-  margin-top: 8px;
-  padding: 2px 0;
-  font-size: 11px;
-  font-weight: 700;
-  color: var(--text-sub);
-  letter-spacing: 0.04em;
-}
-/* 「平均」「最大」の意味は列見出しで示す。行ごとに語を繰り返すと
-   屋外で読む文字量が増え、狭幅端末では列も潰れる。 */
-.wind-head {
-  margin-top: 10px;
-  font-size: 10px;
-  color: var(--text-sub);
-  letter-spacing: 0.02em;
-  padding-bottom: 4px;
-  border-bottom: 1px solid var(--box-border);
-}
-.wind-head > span:nth-child(3),
-.wind-head > span:nth-child(4) {
-  text-align: right;
-}
-.wind-row {
-  border-bottom: 1px dashed var(--hairline);
-  padding: 6px 0 9px;
+  grid-template-rows: auto auto calc(var(--plot-h) + 18px) auto;
+  grid-template-areas: "time" "dir" "plot" "avg";
+  justify-items: center;
   font-size: 14px;
-  /* 0〜WIND_BAR_MAX_MS(app.js) を 0〜100% に正規化した1本のバーを、行の下端に
-     4px の帯として敷く。濃い側が平均、その先の薄い側が最大(ガスト)で、
-     ガストは常に平均以上なので「伸びた先が最大」と読める。
-     文字の背面ではなく帯にすることで、本文のコントラストを一切落とさない。 */
-  background-image: linear-gradient(
-    90deg,
-    var(--wind-bar-avg) 0 calc(var(--w, 0) * 1%),
-    var(--wind-bar-gust) calc(var(--w, 0) * 1%) calc(var(--g, 0) * 1%),
-    transparent calc(var(--g, 0) * 1%)
-  );
-  background-repeat: no-repeat;
-  background-size: 100% 4px;
-  background-position: 0 100%;
-}
-.wind-time {
-  color: var(--text-sub);
-  white-space: nowrap;
-  font-family: ui-monospace, "SFMono-Regular", Consolas, monospace;
-}
-.wind-dir {
-  color: var(--text-main);
-  font-weight: 500;
   min-width: 0;
 }
+.wind-time {
+  grid-area: time;
+  font-size: 11px;
+  color: var(--text-sub);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.wind-row.is-now .wind-time {
+  color: var(--brand);
+  font-weight: 700;
+}
+.wind-dir {
+  grid-area: dir;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  margin-top: 4px;
+  font-size: 10px;
+  color: var(--text-main);
+  white-space: nowrap;
+}
 /* 風向矢印。絵文字・記号フォントに依存させず mask で敷く（注記アイコンと同じ
-   方式）。border の正三角形は上下がほぼ対称で、22.5°刻みの回転差が読めな
-   かったため軸付きの形にした。既定で上（北）向き、--deg は「風が向かう方位」。 */
+   方式）。既定で上（北）向き、--deg は「風が向かう方位」。 */
 .wind-arrow {
   display: inline-block;
-  width: 13px;
-  height: 13px;
-  margin-right: 5px;
-  vertical-align: -0.16em;
+  width: 16px;
+  height: 16px;
   background-color: var(--brand);
   -webkit-mask: var(--icon-wind-arrow) center / contain no-repeat;
   mask: var(--icon-wind-arrow) center / contain no-repeat;
   transform: rotate(var(--deg, 0deg));
 }
-/* 単位は列見出しに1度だけ出し、行では数値のみにする（折り返し防止・視線短縮）。 */
-.wind-speed,
+.wind-bar {
+  grid-area: plot;
+  align-self: stretch;
+  justify-self: stretch;
+  background-image:
+    linear-gradient(
+      to top,
+      var(--wind-bar-avg) 0 calc(var(--w, 0) * 1%),
+      var(--wind-bar-gust) calc(var(--w, 0) * 1%) calc(var(--g, 0) * 1%),
+      transparent calc(var(--g, 0) * 1%)
+    ),
+    repeating-linear-gradient(
+      90deg,
+      var(--wind-line-strong) 0 3px,
+      transparent 3px 6px
+    ),
+    repeating-linear-gradient(
+      90deg,
+      var(--wind-line-mid) 0 3px,
+      transparent 3px 6px
+    ),
+    linear-gradient(
+      to top,
+      transparent 0 26.667%,
+      var(--wind-zone-mid) 26.667% 53.333%,
+      var(--wind-zone-strong) 53.333% 100%
+    );
+  background-repeat: no-repeat;
+  background-size:
+    16px var(--plot-h),
+    100% 1px,
+    100% 1px,
+    100% var(--plot-h);
+  background-position:
+    center bottom,
+    0 calc(100% - var(--plot-h) * 0.5333),
+    0 calc(100% - var(--plot-h) * 0.2667),
+    0 100%;
+}
+/* 最大値は縦棒の先端のすぐ上、平均値は縦棒の下に置く。 */
 .wind-gust {
-  text-align: right;
-  font-family: ui-monospace, "SFMono-Regular", Consolas, monospace;
+  grid-area: plot;
+  align-self: end;
+  z-index: 1;
+  margin-bottom: calc(var(--g, 0) * var(--plot-h) / 100 + 2px);
+  font-size: 11px;
+  line-height: 1.2;
+  color: var(--text-sub);
+  font-variant-numeric: tabular-nums;
 }
 .wind-speed {
+  grid-area: avg;
+  margin-top: 4px;
   color: var(--brand);
-  font-weight: 600;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
 }
-.wind-gust {
+/* 日付区切り：翌日の最初の列の前に入る細い縦の仕切り。 */
+.wind-day {
+  flex: 0 0 18px;
+  box-sizing: border-box;
+  min-width: 0;
+  align-self: stretch;
+  writing-mode: vertical-rl;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  border-left: 1px dashed var(--line);
+  font-size: 10px;
+  font-weight: 700;
   color: var(--text-sub);
+  letter-spacing: 0.2em;
+}
+/* 凡例（平均・最大・帯の意味）。 */
+.wind-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  margin-top: 8px;
+  font-size: 11px;
+  color: var(--text-sub);
+}
+.wl::before {
+  content: "";
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 4px;
+  border-radius: 2px;
+  vertical-align: -0.1em;
+}
+.wl-avg::before {
+  background: var(--wind-bar-avg);
+}
+.wl-gust::before {
+  background: var(--wind-bar-gust);
+}
+.wl-mid::before {
+  background: var(--wind-zone-mid);
+  outline: 1px dashed var(--wind-line-mid);
+}
+.wl-strong::before {
+  background: var(--wind-zone-strong);
+  outline: 1px dashed var(--wind-line-strong);
+}
+/* 要約行：「この先3時間 ｜ 陸風（オフショア） やや強い 平均5m/s台、最大10m/s前後」 */
+.wind-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  margin: 4px 0 0;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.wind-summary-lead {
   font-size: 12px;
+  color: var(--text-sub);
+}
+.wind-summary-type {
+  font-weight: 800;
+  color: var(--text-main);
+}
+.wind-summary-level {
+  padding: 1px 10px;
+  border-radius: var(--radius-pill);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--brand-strong);
+  background: var(--brand-soft);
+}
+.wind-summary-level.is-mid {
+  background: var(--wind-zone-mid);
+  box-shadow: inset 0 0 0 1px var(--wind-line-mid);
+}
+.wind-summary-level.is-strong {
+  background: var(--wind-zone-strong);
+  box-shadow: inset 0 0 0 1px var(--wind-line-strong);
+}
+.wind-summary-text {
+  font-size: 13px;
+  color: var(--text-main);
 }
 .warning-none {
   font-size: 14px;
@@ -1736,11 +1851,6 @@ p.note strong a {
   }
   .data-row {
     gap: 10px;
-  }
-  .wind-head,
-  .wind-row {
-    grid-template-columns: 46px 1fr 46px 46px;
-    gap: 4px;
   }
 }
 

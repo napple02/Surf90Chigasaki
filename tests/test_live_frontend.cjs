@@ -984,9 +984,42 @@ test("wind forecast reaches into tomorrow morning with a day divider", async () 
     els.map((el) =>
       el.className === "wind-day" ? el.textContent : el.children[0].textContent,
     );
-  assert.deepEqual(text(visible), ["10:00", "23:00", "明日", "05:00"]);
-  assert.deepEqual(text(more), ["10:00"]);
-  assert.match(getElementById("wind-forecast-toggle").textContent, /明日10:00/);
+  // 先頭6列は常時表示。現在時刻（10:30）を含む10:00の列は「いま」と書く
+  // （先頭の子が「いま」、その後ろに読み上げ用の時刻）。
+  assert.deepEqual(text(visible), ["いま", "23:00", "明日", "05:00", "10:00"]);
+  assert.match(visible[0].children[0].children[0].textContent, /10:00/);
+  // 6列に収まるので折りたたみ側は空、トグルも隠す。
+  assert.deepEqual(text(more), []);
+  assert.equal(getElementById("wind-forecast-toggle").hidden, true);
+});
+
+// ─── 風予報の要約（向き・強さ） ─────────────────────────────────
+test("wind shore type follows the south-facing beach", () => {
+  const { context } = buildContext();
+  const t = (deg) => vm.runInContext(`windShoreType(${deg})`, context);
+  assert.equal(t(0), "陸風（オフショア）");
+  assert.equal(t(300), "陸風（オフショア）");
+  assert.equal(t(180), "海風（オンショア）");
+  assert.equal(t(90), "横風");
+  assert.equal(t(270), "横風");
+  assert.equal(t("null"), null);
+});
+
+test("wind summary uses the first three hours and hides without data", () => {
+  const { context } = buildContext();
+  const sum = (entries) =>
+    vm.runInContext(`summarizeWind(${JSON.stringify(entries)})`, context);
+  const r = sum([
+    { deg: 0, speed: "5.2", gust: "9.3" },
+    { deg: 10, speed: "5.7", gust: "10.2" },
+    { deg: 180, speed: "3.0", gust: "6.0" },
+    { deg: 180, speed: "12.0", gust: "20.0" }, // 4件目は見ない
+  ]);
+  assert.equal(r.type, "陸風（オフショア）");
+  assert.equal(r.level, "やや強い");
+  assert.equal(r.text, "平均5m/s台、最大10m/s前後");
+  assert.equal(sum([{ deg: null, speed: null, gust: null }]), null);
+  assert.equal(sum([]), null);
 });
 
 // ─── Chart.js の非同期読込 ─────────────────────────────────────

@@ -180,6 +180,16 @@
     風向: "Dir",
     "平均 m/s": "Avg m/s",
     "最大 m/s": "Gust m/s",
+    "やや強い 4〜8": "Moderate 4–8",
+    "強い 8〜": "Strong 8+",
+    いま: "Now",
+    この先3時間: "Next 3 h",
+    "陸風（オフショア）": "Offshore",
+    "海風（オンショア）": "Onshore",
+    横風: "Cross-shore",
+    弱い: "Light",
+    やや強い: "Moderate",
+    強い: "Strong",
     平均: "avg",
     最大: "gust",
     "風予報の取得に失敗しました。": "Failed to load the wind forecast.",
@@ -300,6 +310,10 @@
       /^注意報・警報の最新情報を確認できていません(?:（最終取得 (.+)）)?。気象庁の発表を確認してください$/,
       (m) =>
         `Could not confirm the latest advisories and warnings${m[1] ? ` (last fetched ${age(m[1])})` : ""}. Please check JMA announcements.`,
+    ],
+    [
+      /^平均(\d+)m\/s台(?:、最大(\d+)m\/s前後)?$/,
+      (m) => `Avg ${m[1]}+ m/s${m[2] ? `, gusts ~${m[2]} m/s` : ""}`,
     ],
     [
       /^気象庁 (\d+)月(\d+)日 (\d+:\d\d) 発表$/,
