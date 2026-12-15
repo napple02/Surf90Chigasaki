@@ -1308,7 +1308,8 @@ p.note strong a {
 }
 .sun-sep {
   margin: 0 6px;
-  color: var(--divider);
+  /* --divider では 1.48:1 で pa11y（WCAG2AA）に落ちる。補足文字色にそろえる */
+  color: var(--text-sub);
   font-weight: 400;
 }
 .note-z {
