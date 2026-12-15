@@ -216,23 +216,46 @@ header {
 }
 
 .logo-text {
-  font-size: 1.9rem;
+  font-size: 1.5rem;
   letter-spacing: 0.06em;
+  line-height: 1.15;
 }
-
+/* 1行目：左にロゴ（マーク＋サイト名／地域名の2段）、右に更新日時ボタン。
+   幅が足りない端末では更新日時が次の行へ回り込む（右寄せのまま）。 */
+.header-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 8px;
+}
+.header-top h1 {
+  margin: 0;
+}
+.logo-mark {
+  flex: none;
+}
+.logo-stack {
+  display: flex;
+  flex-direction: column;
+}
 h1 .title-sub {
-  font-size: 14px;
-  font-weight: 500;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
   color: var(--text-sub);
-  display: inline-block;
-  transform: translateY(2px);
+  white-space: nowrap;
 }
-
-.title-divider {
-  color: var(--divider);
-  font-weight: 400;
-  font-size: 1.2rem;
-  opacity: 0.7;
+/* 2行目：キャッチコピーと小さな波の絵 */
+.header-catch {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 10px;
+}
+.header-waves {
+  flex: none;
 }
 
 .hero-cards {
@@ -275,6 +298,13 @@ h1 .title-sub {
   justify-content: center;
   gap: 4px;
   margin-bottom: 2px;
+}
+.hero-card-jp {
+  font-weight: 700;
+}
+/* 英語表示では日本語の添え字（波高など）が訳されて英字と重なるため隠す */
+html[lang="en"] .hero-card-jp {
+  display: none;
 }
 .hero-card:first-child .hero-card-label {
   color: #fff;
@@ -378,10 +408,9 @@ h1 .title-sub {
 .subtitle {
   font-size: 16px;
   font-weight: 800;
+  line-height: 1.5;
   letter-spacing: 0.04em;
   color: var(--text-main);
-  display: block;
-  margin: 6px 0 0;
 }
 
 @keyframes rise-in {
@@ -623,22 +652,23 @@ h1 .title-sub {
   text-align: center;
   font-size: 14px;
 }
+/* 更新日時＝手動更新ボタン。ヘッダー右上の白いピル。 */
 .current-time {
-  text-align: right;
-  margin-bottom: 16px;
-  background: none;
+  margin-left: auto;
+  background: var(--box-bg);
   border: 0;
-  border-bottom: 1px dashed var(--brand);
-  color: var(--brand);
-  font-size: 12px;
+  border-radius: var(--radius-pill);
+  color: var(--text-main);
+  font: inherit;
+  font-size: 11px;
   font-weight: 500;
-  letter-spacing: -0.28px;
-  font-family: ui-monospace, "SFMono-Regular", Consolas, monospace;
+  line-height: 1.4;
+  text-align: right;
   cursor: pointer;
   transition: opacity 0.2s;
   display: inline-flex;
-  align-items: flex-end;
-  padding: 0 0 2px 12px;
+  align-items: center;
+  padding: 4px 12px 4px 14px;
   min-height: 44px;
 }
 .current-time:focus-visible {
@@ -1191,8 +1221,8 @@ p.note strong a {
   font-weight: 600;
   line-height: 1.5;
 }
-.current-time.is-stale {
-  border-bottom-color: var(--warning-border);
+.current-time.is-stale,
+.current-time.is-stale::after {
   color: var(--warning-border);
 }
 .hidden {
@@ -1213,16 +1243,16 @@ p.note strong a {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  min-height: 32px;
-  margin-bottom: 18px;
-  padding: 4px 12px;
-  border: 1px solid var(--hairline);
+  min-height: 44px;
+  margin: 8px 0 20px;
+  padding: 0 20px;
+  border: 2px solid var(--brand);
   border-radius: var(--radius-pill);
-  background: var(--brand-soft);
+  background: var(--box-bg);
   color: var(--brand);
   font: inherit;
-  font-size: 12px;
-  font-weight: 600;
+  font-size: 13px;
+  font-weight: 700;
   cursor: pointer;
   transition:
     background-color 0.2s var(--ease-out),
@@ -1245,7 +1275,7 @@ p.note strong a {
 }
 @media (hover: hover) {
   .share-btn:hover {
-    background: var(--hairline);
+    background: var(--brand-soft);
   }
 }
 .share-btn:active {
@@ -1356,9 +1386,10 @@ p.note strong a {
 /* 「更新日時」ボタンは通常＝更新アイコン、鮮度警告時＝警告アイコン。 */
 .current-time::after {
   --icon: var(--icon-refresh);
-  margin-left: 5px;
-  align-self: flex-end;
-  margin-bottom: 3px;
+  margin-left: 6px;
+  color: var(--brand);
+  width: 1.3em;
+  height: 1.3em;
 }
 .current-time.is-stale::after {
   --icon: var(--icon-warning);
@@ -1616,7 +1647,10 @@ p.note strong a {
     flex-wrap: nowrap;
   }
   .logo-text {
-    font-size: 1.6rem;
+    font-size: 1.35rem;
+  }
+  .subtitle {
+    font-size: 15px;
   }
   .site-bar {
     gap: 6px;
@@ -1628,10 +1662,6 @@ p.note strong a {
   .site-bar-area {
     font-size: 10px;
     max-width: 55vw;
-  }
-  h1 .title-sub {
-    transform: translateY(1px);
-    white-space: nowrap;
   }
   .hero-cards {
     gap: 5px;

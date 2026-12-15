@@ -1109,7 +1109,7 @@ function displayTideData(extremes, chartExtremes) {
     const row = document.createElement("div");
     row.className = "data-row";
     const l = document.createElement("dt");
-    l.textContent = "満潮・干潮:";
+    l.textContent = "満潮・干潮";
     const v = document.createElement("dd");
     v.textContent = "データなし";
     row.append(l, " ", v);
@@ -1132,7 +1132,7 @@ function displayTideData(extremes, chartExtremes) {
     const row = document.createElement("div");
     row.className = "data-row";
     const labelSpan = document.createElement("dt");
-    labelSpan.textContent = label + ":";
+    labelSpan.textContent = label;
     const valueSpan = document.createElement("dd");
     // 時刻と潮位の対ごとにチップへ分ける。読点で1行に詰めると縦に揃わず、
     // 屋外で目的の時刻を拾いにくい。
