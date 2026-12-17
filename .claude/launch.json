@@ -1,0 +1,17 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "preview-static",
+      "runtimeExecutable": "python",
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "4010",
+        "--directory",
+        "C:/Users/ishik/AppData/Local/Temp/claude/s/058496060149/scratchpad/preview"
+      ],
+      "port": 4010
+    }
+  ]
+}
