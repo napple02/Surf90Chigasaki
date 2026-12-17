@@ -10,6 +10,9 @@ on:
       - "sw.js"
       - "warning-worker/src/**"
       - "warning-worker/test/**"
+      # Worker の依存更新（Dependabot）にも CI と自動マージを効かせる
+      - "warning-worker/package.json"
+      - "warning-worker/package-lock.json"
       - "scheduler-worker/**"
       - ".github/workflows/fetch-*.yml"
       - ".github/workflows/update-daily-data.yml"
@@ -29,6 +32,9 @@ on:
       - "sw.js"
       - "warning-worker/src/**"
       - "warning-worker/test/**"
+      # Worker の依存更新（Dependabot）にも CI と自動マージを効かせる
+      - "warning-worker/package.json"
+      - "warning-worker/package-lock.json"
       - "scheduler-worker/**"
       - ".github/workflows/fetch-*.yml"
       - ".github/workflows/update-daily-data.yml"
@@ -129,8 +135,10 @@ jobs:
           PUPPETEER_EXECUTABLE_PATH: /usr/bin/google-chrome-stable
         run: npx --no-install pa11y-ci
 
-  # Dependabot のパッチ更新（x.y.Z）だけ、このワークフローのジョブが全部通ったら自動でマージする。
-  # ほかのワークフローのチェックが未完了・失敗なら見送り、残りは人が判断する（2026-10-23 導入）。
+  # Dependabot のパッチ・マイナー更新（x.Y.Z）は、このワークフローのジョブが全部通ったら自動でマージする。
+  # ほかのワークフローのチェックが未完了・失敗なら見送り、メジャー更新（X.0.0）は人が判断する（2026-10-23 導入）。
+  # 2026-12-17 マイナーまで拡大: 依存はすべて開発用（devDependencies・Actions・ローカル用 Gemfile）で、
+  # Worker の本番デプロイも手動のため、マイナー更新が毎週手作業の PR として積み上がっていた。
   dependabot-automerge:
     needs: [lint, a11y]
     if: github.event_name == 'pull_request' && github.event.pull_request.user.login == 'dependabot[bot]'
@@ -142,8 +150,8 @@ jobs:
     steps:
       - id: meta
         uses: dependabot/fetch-metadata@25dd0e34f4fe68f24cc83900b1fe3fe149efef98 # v3.1.0
-      - name: パッチ更新ならマージする
-        if: steps.meta.outputs.update-type == 'version-update:semver-patch'
+      - name: パッチ・マイナー更新ならマージする
+        if: contains(fromJSON('["version-update:semver-patch","version-update:semver-minor"]'), steps.meta.outputs.update-type)
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           PR_URL: ${{ github.event.pull_request.html_url }}

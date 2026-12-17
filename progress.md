@@ -13,7 +13,8 @@ updated: 2026-12-17
 - スマホ向けデザイン動向（2025〜2026）を三原則に照らして選別。採否の表を `DESIGN.md` に記録（Scroll-driven・View Transitions は見送り、JS ライブラリ・ハプティクスは不採用）。
 - 取り入れたもの: `theme-color`（ライト）を地の色 `#f2f4f6` に、風予報「この先の風」の開閉に 0.2s のなじませ、ヘッダーの文言「更新日時:」→「更新」（en.js・テスト追従）。
 - 今回のマージから世代を **v2.0.0** とし、`CHANGELOG.md`（Keep a Changelog・SemVer 準拠、サイト非表示、`_config.yml` で除外）に番号の付け方と戻し方を記録。
-- **残**: マージ後に、マージ直前の main へ `v1.0.0`、スカッシュのコミットへ `v2.0.0` のタグを付けて push（要了承）。
+- PR #251 をマージし、`v1.0.0`（e5767a88）・`v2.0.0`（db5bbb85）のタグを push。
+- **PR の積み残し対策**: Dependabot の PR が毎週3件ほど手作業待ちで溜まっていた。原因は (1) 自動マージがパッチ更新だけで、eslint・setup-ruby・wrangler のマイナー更新が毎回対象外、(2) `warning-worker/package*.json` が `frontend-ci.yml` の `paths` に無く、Worker の依存更新 PR にはチェックが1つも走らない。自動マージをマイナーまで広げ（依存はすべて開発用、Worker のデプロイは手動）、`paths` を追加。AGENTS.md に規則を1行。
 
 ## 完了済み（2026-12-16）
 
