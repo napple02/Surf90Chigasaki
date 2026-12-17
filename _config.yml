@@ -17,6 +17,7 @@ exclude:
   - scripts/
   - DESIGN.md
   - progress.md
+  - CHANGELOG.md
   - CLAUDE.md
   - AGENTS.md
   - README.md
