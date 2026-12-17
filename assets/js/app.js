@@ -629,10 +629,10 @@ function displayFetchTime(iso = null, thresholdMs = FRESHNESS.marine) {
   el.classList.remove("is-loading");
   const f = iso ? freshness(iso, thresholdMs) : null;
   if (f && f.isStale) {
-    el.textContent = `更新日時: ${dt}（データ: ${f.label}）`;
+    el.textContent = `更新 ${dt}（データ: ${f.label}）`;
     el.classList.add("is-stale");
   } else {
-    el.textContent = `更新日時: ${dt}`;
+    el.textContent = `更新 ${dt}`;
     el.classList.remove("is-stale");
   }
 }

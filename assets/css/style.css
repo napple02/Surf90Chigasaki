@@ -1644,8 +1644,11 @@ p.note strong a {
 .tide-week[open] > summary::after {
   transform: translateY(1px) rotate(-135deg);
 }
+/* 開いた中身を 0.2s でなじませる（週間潮汐表・風予報の「この先の風」で共通）。
+   風予報は JS が display を none→flex に切り替えるので、表示のたびに再生される。 */
 @media (prefers-reduced-motion: no-preference) {
-  .tide-week[open] > .data-list {
+  .tide-week[open] > .data-list,
+  .wind-grid-more {
     animation: tide-week-reveal 0.2s var(--ease-out);
   }
   @keyframes tide-week-reveal {

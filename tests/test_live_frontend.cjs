@@ -918,6 +918,8 @@ test("the fetch time is shown in JST regardless of the device time zone", () => 
   vm.runInContext("displayFetchTime()", context);
   // NOW は 2026-08-29T10:30 JST（UTC 01:30）
   assert.match(getElementById("current-time").textContent, /10:30/);
+  // ヘッダーのピルは字数を節約して「更新 8月29日(土) 10:30」（「更新日時:」と書かない）。
+  assert.match(getElementById("current-time").textContent, /^更新 \d/);
 });
 
 // ─── 最高/最低気温: 夜（17時発表後）は明日の値であることを明示 ─────────
