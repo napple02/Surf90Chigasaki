@@ -217,6 +217,55 @@ function markStale(noteElId, iso, thresholdMs) {
   } else {
     el.hidden = true;
   }
+  setSourceFreshness(el, f.ms, f.isStale);
+}
+
+/**
+ * 見出し右の出典の横に、データの時刻と鮮度の印を出す。
+ * 「● 気象庁 21:40」＝新しい、黄色い「少し古い」＝閾値超え、時刻なし＝不明。
+ * 文章の注記（.stale-note）は従来どおり出すので、これは一目で分かる補助。
+ * @param {Element} anyInBox セクション内の任意の要素（.weather-box を辿る）
+ * @param {number|null} ms データ時刻（epoch ms）。不明なら null
+ * @param {boolean} isStale 古いか
+ */
+function setSourceFreshness(anyInBox, ms, isStale) {
+  const h2 = anyInBox?.closest?.(".weather-box")?.querySelector("h2");
+  const src = h2?.querySelector(".section-source");
+  if (!src) return;
+  let t = src.nextElementSibling;
+  if (!t || !t.classList.contains("section-time")) {
+    t = document.createElement("span");
+    t.className = "section-time";
+    src.after(t);
+  }
+  t.textContent = "";
+  if (ms == null) {
+    h2.removeAttribute("data-fresh");
+    return;
+  }
+  h2.dataset.fresh = isStale ? "stale" : "ok";
+  const label = document.createElement("span");
+  label.className = "visually-hidden";
+  label.textContent = "データ時刻";
+  t.append(label, formatSourceTime(ms));
+  if (isStale) {
+    const pill = document.createElement("span");
+    pill.className = "source-pill";
+    pill.textContent = "少し古い";
+    t.append(pill);
+  }
+}
+
+/** 出典横の時刻。今日なら "21:40"、別の日なら "12/14 21:40"（JST）。 */
+function formatSourceTime(ms) {
+  const d = new Date(ms + JST_OFFSET_MS);
+  const today = new Date(Date.now() + JST_OFFSET_MS);
+  const sameDay =
+    d.getUTCFullYear() === today.getUTCFullYear() &&
+    d.getUTCMonth() === today.getUTCMonth() &&
+    d.getUTCDate() === today.getUTCDate();
+  const hm = formatJstHhMm(ms);
+  return sameDay ? hm : `${d.getUTCMonth() + 1}/${d.getUTCDate()} ${hm}`;
 }
 
 /** ミリ秒(epoch)を JST の "HH:MM"（時をゼロ埋め）に整形する。ブラウザTZ非依存。 */
@@ -413,7 +462,18 @@ function setText(id, text) {
  */
 function setSectionError(id, show) {
   const el = document.getElementById(id);
-  if (el) el.style.display = show ? "block" : "none";
+  if (!el) return;
+  el.style.display = show ? "block" : "none";
+  // 取得失敗時は出典横の時刻を消し、印を「取得失敗」の色にする（値の鮮度を装わない）。
+  const h2 = el.closest?.(".weather-box")?.querySelector("h2");
+  if (!h2) return;
+  if (show) {
+    h2.dataset.fresh = "error";
+    const t = h2.querySelector(".section-time");
+    if (t) t.textContent = "";
+  } else if (h2.dataset.fresh === "error") {
+    h2.removeAttribute("data-fresh");
+  }
 }
 
 /**
@@ -569,10 +629,10 @@ function displayFetchTime(iso = null, thresholdMs = FRESHNESS.marine) {
   el.classList.remove("is-loading");
   const f = iso ? freshness(iso, thresholdMs) : null;
   if (f && f.isStale) {
-    el.textContent = `更新日時: ${dt}（データ: ${f.label}）`;
+    el.textContent = `更新 ${dt}（データ: ${f.label}）`;
     el.classList.add("is-stale");
   } else {
-    el.textContent = `更新日時: ${dt}`;
+    el.textContent = `更新 ${dt}`;
     el.classList.remove("is-stale");
   }
 }
@@ -1109,7 +1169,7 @@ function displayTideData(extremes, chartExtremes) {
     const row = document.createElement("div");
     row.className = "data-row";
     const l = document.createElement("dt");
-    l.textContent = "満潮・干潮:";
+    l.textContent = "満潮・干潮";
     const v = document.createElement("dd");
     v.textContent = "データなし";
     row.append(l, " ", v);
@@ -1132,7 +1192,7 @@ function displayTideData(extremes, chartExtremes) {
     const row = document.createElement("div");
     row.className = "data-row";
     const labelSpan = document.createElement("dt");
-    labelSpan.textContent = label + ":";
+    labelSpan.textContent = label;
     const valueSpan = document.createElement("dd");
     // 時刻と潮位の対ごとにチップへ分ける。読点で1行に詰めると縦に揃わず、
     // 屋外で目的の時刻を拾いにくい。
@@ -2254,8 +2314,10 @@ function toggleOverview() {
 }
 
 // ─── 8. 風予報 ──────────────────────────────────────────────
-// 折りたたまずに常時表示する件数。開かなくても直近の風が読めるようにする。
-const WIND_VISIBLE_COUNT = 3;
+// 折りたたまずに常時表示する件数（縦棒の列数）。開かなくても数時間先まで読める。
+const WIND_VISIBLE_COUNT = 6;
+// 要約（陸風/海風・強さ）に使う先頭の時間数。
+const WIND_SUMMARY_HOURS = 3;
 // 風予報を表示する範囲。cutoff（1時間前）から25時間＝現在から24時間先まで。
 const WIND_WINDOW_MS = 25 * 3600e3;
 
@@ -2319,13 +2381,103 @@ function createWindRow({ time, dir, deg, speed, gust }) {
     );
   }
 
-  // 平均と最大を1本のバーに重ねる（CSS 側 .wind-row の背景グラデーション）。
+  // 平均と最大を1本の縦棒に重ねる（CSS 側 .wind-bar の背景グラデーション）。
+  // 列は上から 時刻・風向・最大値・縦棒・平均値 の順に CSS で並べる。
   const avgPct = windBarPercent(speed);
   row.style.setProperty("--w", String(avgPct));
   row.style.setProperty("--g", String(Math.max(windBarPercent(gust), avgPct)));
+  const bar = mkSpan("wind-bar", "");
+  bar.setAttribute("aria-hidden", "true");
 
-  row.append(mkSpan("wind-time", time), dirEl, speedEl, gustEl);
+  row.append(mkSpan("wind-time", time), dirEl, speedEl, gustEl, bar);
   return row;
+}
+
+/**
+ * 風向（吹いてくる方位, 度）を茅ヶ崎の浜に対する向きへ分類する。
+ * 浜は南向きなので、北寄り＝陸から海へ吹く「陸風（オフショア）」、
+ * 南寄り＝海から陸へ吹く「海風（オンショア）」、東西寄り＝「横風」。
+ * @param {number|null} deg
+ * @returns {string|null}
+ */
+function windShoreType(deg) {
+  if (deg == null || !Number.isFinite(Number(deg))) return null;
+  const d = ((Number(deg) % 360) + 360) % 360;
+  if (d >= 292.5 || d < 67.5) return "陸風（オフショア）";
+  if (d >= 112.5 && d < 247.5) return "海風（オンショア）";
+  return "横風";
+}
+
+/**
+ * 先頭 WIND_SUMMARY_HOURS 件から「向き・強さ」の一文を作る。
+ * 値が1件も無ければ null（要約を出さない＝三原則1）。
+ * 強さは平均風速の最大で 4未満＝弱い、4〜8未満＝やや強い、8以上＝強い。
+ * @param {Array<{deg:number|null, speed:string|null, gust:string|null}>} entries
+ * @returns {{type:string|null, level:string, text:string}|null}
+ */
+function summarizeWind(entries) {
+  // 夜は先頭の列が翌朝に飛ぶため、件数ではなく「いまから3時間以内」で切る。
+  const limit = Date.now() + WIND_SUMMARY_HOURS * 3600e3;
+  const head = (entries || [])
+    .filter((e) => !Number.isFinite(e.ts) || e.ts < limit)
+    .slice(0, WIND_SUMMARY_HOURS);
+  // null・空文字は Number() で 0 になる。無い値を「0m/s」と要約しないよう先に弾く。
+  const nums = (key) =>
+    head
+      .map((e) => e[key])
+      .filter((v) => v != null && v !== "")
+      .map(Number)
+      .filter(Number.isFinite);
+  const speeds = nums("speed");
+  if (speeds.length === 0) return null;
+  const maxAvg = Math.max(...speeds);
+  const gusts = nums("gust");
+  const maxGust = gusts.length ? Math.max(...gusts) : null;
+  // 向きは件数の多い分類（同数なら先頭の時間を優先）。
+  const counts = new Map();
+  head.forEach((e) => {
+    const t = windShoreType(e.deg);
+    if (t) counts.set(t, (counts.get(t) || 0) + 1);
+  });
+  let type = null;
+  counts.forEach((n, t) => {
+    if (type == null || n > counts.get(type)) type = t;
+  });
+  const level = maxAvg >= 8 ? "強い" : maxAvg >= 4 ? "やや強い" : "弱い";
+  const gustText = maxGust != null ? `、最大${Math.round(maxGust)}m/s前後` : "";
+  return {
+    type,
+    level,
+    text: `平均${Math.floor(maxAvg)}m/s台${gustText}`,
+  };
+}
+
+/** 要約行（#wind-summary）を描く。要約できない時は隠す。 */
+function renderWindSummary(entries) {
+  const el = document.getElementById("wind-summary");
+  if (!el) return;
+  el.textContent = "";
+  const sum = summarizeWind(entries);
+  if (!sum) {
+    el.hidden = true;
+    return;
+  }
+  const mk = (cls, text) => {
+    const s = document.createElement("span");
+    s.className = cls;
+    s.textContent = text;
+    return s;
+  };
+  el.append(mk("wind-summary-lead", `この先${WIND_SUMMARY_HOURS}時間`));
+  if (sum.type) el.append(mk("wind-summary-type", sum.type));
+  el.append(
+    mk(
+      `wind-summary-level is-${{ 弱い: "weak", やや強い: "mid", 強い: "strong" }[sum.level]}`,
+      sum.level,
+    ),
+    mk("wind-summary-text", sum.text),
+  );
+  el.hidden = false;
 }
 
 /**
@@ -2344,6 +2496,7 @@ function renderWindForecast(entries) {
   // 値が無い時に「平均 m/s / 最大 m/s」の列見出しだけ残ると、空欄を
   // 「0 m/s」と読み違える余地が出る（三原則1）。
   if (head) head.hidden = !entries || entries.length === 0;
+  renderWindSummary(entries);
 
   if (!entries || entries.length === 0) {
     grid.appendChild(
@@ -2370,7 +2523,21 @@ function renderWindForecast(entries) {
       target.appendChild(divider);
     }
     prevTomorrow = Boolean(entry.isTomorrow);
-    target.appendChild(createWindRow(entry));
+    // 現在時刻を含む1時間の列は「いま」と書く（時刻は読み上げ用に残す）。
+    const now = Date.now();
+    const isNow =
+      Number.isFinite(entry.ts) && entry.ts <= now && now < entry.ts + 3600e3;
+    const row = createWindRow(entry);
+    if (isNow) {
+      row.classList.add("is-now");
+      const timeEl = row.children[0];
+      timeEl.textContent = "いま";
+      const hidden = document.createElement("span");
+      hidden.className = "visually-hidden";
+      hidden.textContent = `（${entry.time}）`;
+      timeEl.append(hidden);
+    }
+    target.appendChild(row);
   };
 
   entries
@@ -2400,7 +2567,8 @@ function toggleWindForecast() {
   const el = document.getElementById("wind-forecast-more");
   if (!el) return;
   const isHidden = el.style.display === "none" || !el.style.display;
-  el.style.display = isHidden ? "block" : "none";
+  // 列を横に並べる（.wind-grid は flex）。block にすると縦一列に崩れる。
+  el.style.display = isHidden ? "flex" : "none";
   updateWindForecastToggleLabel(isHidden);
 }
 
@@ -2596,6 +2764,7 @@ function renderWeatherCards(wmData) {
     } else {
       marineNote.hidden = true;
     }
+    setSourceFreshness(marineNote, marineFresh.ms, marineStale);
   }
 
   // 観測時刻を明示する。「いつの実測値か」が分かれば、多少古くても
@@ -2687,6 +2856,11 @@ function renderWeatherCards(wmData) {
           : "最新データを取得できませんでした（表示中の値は古い可能性）";
       seaNote.hidden = false;
     }
+    setSourceFreshness(
+      seaNote,
+      sea.ms,
+      !(wmData != null && ageMs != null && ageMs <= FRESHNESS.seaState),
+    );
   }
 }
 

@@ -1,13 +1,20 @@
 :root {
   color-scheme: light dark;
-  --bg-gradient: linear-gradient(160deg, #ffffff 0%, #eef5fa 100%);
+  /* 地は単色のグレー。各セクションは白の帯（スマホ）／白の面（PC）で載せる */
+  --bg: #f2f4f6;
   --text-main: #142430;
   --text-sub: #56656f;
-  --container-bg: rgba(255, 255, 255, 0.75);
-  --container-shadow: 0 4px 24px rgba(0, 85, 154, 0.1);
   --box-bg: #ffffff;
+  /* スマホで帯を白／グレー交互にするときのグレー側（.band-alt） */
+  --band-alt: #f2f4f6;
+  /* 帯・面の中の行区切り */
+  --line: #e3e8ec;
+  --fresh-ok: #2e9d6a;
+  --fresh-stale: #e0a800;
+  --fresh-stale-bg: #fff1bf;
+  --fresh-stale-text: #6b4e00;
   --box-border: rgba(0, 0, 0, 0.06);
-  --warning-bg: #fff5f5;
+  --warning-bg: #fdf0ee;
   --warning-border: #c0392b;
   --brand: #006fc0;
   --brand-strong: #00559a;
@@ -16,8 +23,13 @@
   --selection-bg: rgba(0, 111, 192, 0.16);
   /* 風予報バー: 濃い面が平均、薄い面が最大(ガスト)。行の下端の細い帯に描き、
      文字を載せないぶん濃度を上げて2色の差をはっきりさせる */
-  --wind-bar-avg: rgba(0, 111, 192, 0.55);
-  --wind-bar-gust: rgba(0, 111, 192, 0.18);
+  --wind-bar-avg: #006fc0;
+  --wind-bar-gust: #9cc2e0;
+  /* 風予報の目安帯（4〜8＝やや強い、8〜＝強い）と点線。全体の青系に合わせる */
+  --wind-zone-mid: #eaf3fa;
+  --wind-zone-strong: #dcebf6;
+  --wind-line-mid: #b7cde0;
+  --wind-line-strong: #8fb3cf;
   /* 月相の影側。明側は --brand を使う。明側の半円をターミネータの楕円で
      塗り消す描き方のため、半透明だと新月が塗り潰せない＝必ず不透明色にする */
   --moon-dark: #d5e3ec;
@@ -44,16 +56,6 @@
   --radius-pill: 999px;
   /* 減速カーブ。終端がゆっくり止まるぶん、短い時間でも動きが安っぽくならない */
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
-  /* 影は「接地影（近距離・濃い）＋環境影（遠距離・薄い）」の2枚重ね。
-     1枚の大きなぼかしより輪郭が締まり、面の高さが読み取りやすい */
-  --shadow-card:
-    0 1px 2px rgba(15, 23, 42, 0.04), 0 10px 24px rgba(15, 23, 42, 0.05);
-  --shadow-card-hover:
-    0 2px 4px rgba(15, 23, 42, 0.05), 0 16px 34px rgba(0, 111, 192, 0.1);
-  --shadow-hero:
-    0 1px 2px rgba(0, 111, 192, 0.18), 0 10px 22px rgba(0, 111, 192, 0.18);
-  --shadow-hero-hover:
-    0 2px 6px rgba(0, 111, 192, 0.2), 0 18px 34px rgba(0, 111, 192, 0.26);
   --focus-ring: 2px solid var(--brand);
   /* タイドグラフの夜間（日の入り〜日の出）の網掛け。JS が canvas から読む */
   --chart-night: rgba(20, 36, 48, 0.055);
@@ -77,12 +79,16 @@
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg-gradient: linear-gradient(160deg, #121212 0%, #1e1e1e 100%);
+    --bg: #121212;
     --text-main: #e2e8f0;
     --text-sub: #94a3b8;
-    --container-bg: rgba(30, 30, 30, 0.85);
-    --container-shadow: 0 4px 24px rgba(0, 0, 0, 0.4);
-    --box-bg: #2a2a2a;
+    --box-bg: #1e1e1e;
+    --band-alt: #181818;
+    --line: rgba(255, 255, 255, 0.08);
+    --fresh-ok: #5cc995;
+    --fresh-stale: #f0c040;
+    --fresh-stale-bg: #4a3d12;
+    --fresh-stale-text: #ffe08a;
     --box-border: rgba(255, 255, 255, 0.08);
     --warning-bg: #3f1d1d;
     --warning-border: #ef4444;
@@ -91,20 +97,16 @@
     --brand-soft: rgba(102, 179, 238, 0.12);
     --hairline: rgba(159, 208, 246, 0.14);
     --selection-bg: rgba(102, 179, 238, 0.26);
-    --wind-bar-avg: rgba(102, 179, 238, 0.6);
-    --wind-bar-gust: rgba(102, 179, 238, 0.22);
+    --wind-bar-avg: #66b3ee;
+    --wind-bar-gust: rgba(102, 179, 238, 0.32);
+    --wind-zone-mid: rgba(102, 179, 238, 0.07);
+    --wind-zone-strong: rgba(102, 179, 238, 0.14);
+    --wind-line-mid: rgba(159, 208, 246, 0.3);
+    --wind-line-strong: rgba(159, 208, 246, 0.5);
     --moon-dark: #3c4a50;
     --divider: #475569;
     --skeleton-base: #2a2a2a;
     --skeleton-sheen: #3a3a3a;
-    --shadow-card:
-      0 1px 2px rgba(0, 0, 0, 0.3), 0 12px 28px rgba(0, 0, 0, 0.18);
-    --shadow-card-hover:
-      0 2px 4px rgba(0, 0, 0, 0.34), 0 18px 36px rgba(0, 0, 0, 0.26);
-    --shadow-hero:
-      0 1px 2px rgba(0, 0, 0, 0.34), 0 10px 22px rgba(0, 0, 0, 0.3);
-    --shadow-hero-hover:
-      0 2px 6px rgba(0, 0, 0, 0.38), 0 18px 34px rgba(0, 0, 0, 0.38);
     --chart-night: rgba(0, 0, 0, 0.28);
     accent-color: #66b3ee;
   }
@@ -123,12 +125,12 @@ body {
   font-family:
     Inter, "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP",
     "Noto Sans CJK JP", "Yu Gothic UI", "Yu Gothic", Meiryo, sans-serif;
-  background: var(--bg-gradient);
+  background: var(--bg);
   min-height: 100vh;
   min-height: 100dvh;
   color: var(--text-main);
   margin: 0;
-  padding: 24px 16px;
+  padding: 0 0 24px;
   font-size: 15px;
   line-height: 1.7;
   overflow-wrap: break-word;
@@ -141,25 +143,6 @@ body {
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   position: relative;
-}
-body::before {
-  content: "";
-  position: fixed;
-  inset: 0;
-  pointer-events: none;
-  background:
-    radial-gradient(
-      circle at 18% 12%,
-      rgba(255, 255, 255, 0.76),
-      transparent 24%
-    ),
-    radial-gradient(
-      circle at 82% 6%,
-      rgba(186, 230, 253, 0.48),
-      transparent 28%
-    ),
-    linear-gradient(180deg, transparent 58%, rgba(0, 111, 192, 0.08) 100%);
-  z-index: -1;
 }
 .skip-link {
   position: absolute;
@@ -225,140 +208,126 @@ body::before {
 .container {
   max-width: 600px;
   margin: 0 auto;
-  background: var(--container-bg);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-  padding: 34px 24px 28px;
-  border-radius: var(--radius-lg);
-  box-shadow: var(--container-shadow);
-  border: 1px solid rgba(255, 255, 255, 0.62);
   position: relative;
-  overflow: hidden;
-}
-.container::before {
-  content: "";
-  position: absolute;
-  inset: 0 0 auto;
-  height: 4px;
-  background: linear-gradient(
-    90deg,
-    #f59e0b 0%,
-    var(--brand) 46%,
-    var(--brand-strong) 100%
-  );
-  opacity: 0.9;
 }
 h1 {
-  text-align: center;
   margin-top: 0;
   margin-bottom: 8px;
   line-height: 1.25;
   display: flex;
   align-items: center;
-  justify-content: center;
   gap: 10px;
 }
 
 header {
-  margin-bottom: 18px;
-  padding: 15px 20px 13px;
-  background: linear-gradient(
-    135deg,
-    rgba(255, 255, 255, 0.58),
-    var(--brand-soft)
-  );
-  border: 1px solid var(--hairline);
-  border-radius: var(--radius-md);
-  box-shadow: 0 8px 24px rgba(0, 111, 192, 0.06);
+  padding: 18px 20px 0;
   animation: rise-in 0.55s var(--ease-out) both;
 }
 
+/* ロゴは墨色の単色（グラデーション文字はやめた）。 */
 .logo-text,
 .site-bar-name {
   font-family: "Zen Kaku Gothic New", sans-serif;
   font-weight: 900;
-  background: linear-gradient(135deg, #006fc0 0%, #00559a 100%);
-  -webkit-background-clip: text;
-  /* 標準プロパティ。ベンダー接頭辞のみだと将来の接頭辞廃止でロゴが
-     -webkit-text-fill-color:transparent のまま塗り無し＝不可視になる。 */
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
+  color: var(--text-main);
 }
 
 .logo-text {
-  font-size: 2.4rem;
-  letter-spacing: 0.05em;
+  font-size: 1.5rem;
+  letter-spacing: 0.06em;
+  line-height: 1.15;
 }
-
+/* 1行目：左にロゴ（マーク＋サイト名／地域名の2段）、右に更新日時ボタン。
+   幅が足りない端末では更新日時が次の行へ回り込む（右寄せのまま）。 */
+.header-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 8px;
+}
+.header-top h1 {
+  margin: 0;
+}
+.logo-mark {
+  flex: none;
+}
+.logo-stack {
+  display: flex;
+  flex-direction: column;
+}
 h1 .title-sub {
-  font-size: 14px;
-  font-weight: 500;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
   color: var(--text-sub);
-  display: inline-block;
-  transform: translateY(2px);
+  white-space: nowrap;
 }
-
-.title-divider {
-  color: var(--divider);
-  font-weight: 400;
-  font-size: 1.2rem;
-  opacity: 0.7;
+/* 2行目：キャッチコピーと小さな波の絵 */
+.header-catch {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 10px;
+}
+.header-waves {
+  flex: none;
 }
 
 .hero-cards {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
-  gap: 10px;
-  margin-bottom: 18px;
+  gap: 6px;
+  margin: 16px 20px 40px;
 }
+/* 数値タイル。平らな白い面で、先頭（波高）だけブランド青で塗る。 */
 .hero-card {
-  /* 上辺に寄せたラジアルのハイライトで、面がわずかに湾曲して見える。
-     画像もJSも使わずグラデーション1枚ぶんの追加で立体感を出す。 */
-  background:
-    radial-gradient(
-      120% 100% at 50% 0%,
-      rgba(255, 255, 255, 0.2),
-      transparent 58%
-    ),
-    linear-gradient(135deg, #006fc0 0%, #00559a 100%);
-  border: 1px solid rgba(255, 255, 255, 0.28);
-  border-radius: var(--radius-md);
-  padding: 13px 8px 11px;
+  background: var(--box-bg);
+  border: 0;
+  border-radius: var(--radius-lg);
+  padding: 10px 4px 9px;
   text-align: center;
-  color: #fff;
+  color: var(--text-main);
   font: inherit;
-  transition:
-    box-shadow 0.24s var(--ease-out),
-    transform 0.18s var(--ease-out);
+  transition: transform 0.18s var(--ease-out);
   cursor: pointer;
-  box-shadow: var(--shadow-hero);
   min-width: 0;
 }
-.hero-card:focus-visible {
-  outline: 2px solid #fff;
-  outline-offset: 2px;
+.hero-card:first-child {
+  background: #006fc0;
+  color: #fff;
 }
-/* タッチ端末でタップ後にホバー状態が残るのを防ぐため hover 対応端末に限定 */
-@media (hover: hover) {
-  .hero-card:hover {
-    transform: translateY(-2px);
-    box-shadow: var(--shadow-hero-hover);
-  }
+.hero-card:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: 2px;
 }
 .hero-card:active {
   transform: scale(0.98);
-  box-shadow: var(--shadow-card);
 }
 .hero-card-label {
-  font-size: 12px;
-  font-weight: 600;
-  opacity: 0.88;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--brand);
   letter-spacing: 0.02em;
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 4px;
-  margin-bottom: 4px;
+  margin-bottom: 2px;
+}
+.hero-card-jp {
+  font-weight: 700;
+}
+/* 英語表示では日本語の添え字（波高など）が訳されて英字と重なるため隠す */
+html[lang="en"] .hero-card-jp {
+  display: none;
+}
+.hero-card:first-child .hero-card-label {
+  color: #fff;
+}
+.hero-card-label svg {
+  display: none;
 }
 .hero-value-group {
   display: flex;
@@ -367,15 +336,14 @@ h1 .title-sub {
 }
 .hero-card-value {
   display: inline-block;
-  font-size: 1.7rem;
-  font-weight: 700;
-  line-height: 1.1;
-  letter-spacing: -0.03em;
+  font-size: 1.45rem;
+  font-weight: 800;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
 }
 .hero-card-unit {
   font-size: 11px;
-  font-weight: 400;
-  opacity: 0.8;
+  font-weight: 500;
   margin-left: 2px;
 }
 /* 値の出どころ（沿岸の予測・実測）や風向を小さく添える。4枚とも1行持たせて
@@ -388,13 +356,16 @@ h1 .title-sub {
   font-size: 10px;
   font-weight: 500;
   line-height: 1.3;
-  /* 0.92 で #006fc0 地に対し 4.65:1（WCAG AA の 4.5:1 を満たす下限付近） */
-  opacity: 0.92;
+  color: var(--text-sub);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
-/* 風予報と同じ形の矢印を、青地のカードでは白で描く */
+/* 青地のタイルでは補足も白（#006fc0 地に対し 5.1:1） */
+.hero-card:first-child .hero-card-sub {
+  color: #fff;
+}
+/* 風予報と同じ形の矢印を、タイルの文字色で描く */
 .hero-wind-arrow {
   width: 11px;
   height: 11px;
@@ -441,7 +412,7 @@ h1 .title-sub {
   border-radius: 6px;
 }
 #skeleton-loading {
-  padding: 4px 0;
+  padding: 0 20px;
 }
 /* 骨組み表示中は下側の更新日時・フッターを不可視にする。骨組みより本体が
    高いため、画面内にあった両者が本体の描画で押し下げられ CLS になっていた
@@ -452,11 +423,11 @@ h1 .title-sub {
   visibility: hidden;
 }
 .subtitle {
-  font-size: 12px;
-  color: var(--text-sub);
-  display: block;
-  margin-bottom: 0;
-  text-align: center;
+  font-size: 16px;
+  font-weight: 800;
+  line-height: 1.5;
+  letter-spacing: 0.04em;
+  color: var(--text-main);
 }
 
 @keyframes rise-in {
@@ -486,17 +457,69 @@ h1 .title-sub {
 /* 広い画面（PC・横向きタブレット）では2列に並べる。1列のままだと
    600px の帯の左右が空き、潮・波と天気を見比べるのに縦スクロールが要る。 */
 @media (min-width: 1024px) {
+  body {
+    padding-bottom: 32px;
+  }
   .container {
     max-width: 1080px;
+    padding: 0 40px;
+  }
+  header {
+    padding: 24px 0 0;
+  }
+  #skeleton-loading {
+    padding: 0;
+  }
+  .hero-cards {
+    gap: 12px;
+    margin: 20px 0 24px;
+  }
+  .hero-card {
+    padding: 16px 20px 14px;
+    text-align: left;
+  }
+  .hero-card-label,
+  .hero-value-group,
+  .hero-card-sub {
+    justify-content: flex-start;
+  }
+  .hero-card-label {
+    font-size: 13px;
+  }
+  .hero-card-value {
+    font-size: 2.5rem;
+  }
+  .hero-card-unit {
+    font-size: 15px;
+  }
+  .hero-card-sub {
+    font-size: 12px;
   }
   .board {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    gap: 0 16px;
+    gap: 20px;
     align-items: start;
   }
-  .hero-cards {
-    gap: 14px;
+  .board-col {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+  /* PC は2列のため帯の交互色が使えない。グレーの地に白い面を間隔をあけて並べる */
+  .board .weather-box,
+  .board .weather-box.band-alt {
+    background: var(--box-bg);
+    margin: 0;
+    border-radius: 28px;
+    padding: 26px 30px 22px;
+  }
+  .board .weather-box.warning-active {
+    background: var(--warning-bg);
+  }
+  .container .float-alert-wrap {
+    background: none;
+    padding: 12px 0 0;
   }
 }
 /* 天気予報「明日」行の補足（波・降水・気温）。天気文の下に小さく添える */
@@ -506,56 +529,34 @@ h1 .title-sub {
   font-weight: 500;
   color: var(--text-sub);
 }
+/* スマホ：全幅の帯。上の角だけ丸め、前の帯へ 24px 重ねて紙を重ねたように見せる。
+   帯の色は白と .band-alt（グレー）を交互にして区切りにする。 */
 .weather-box {
   scroll-margin-top: 56px;
   background: var(--box-bg);
-  border: 1px solid var(--box-border);
-  padding: 16px 24px;
-  border-radius: var(--radius-sm);
-  margin-bottom: 12px;
-  box-shadow: var(--shadow-card);
-  transition:
-    box-shadow 0.24s var(--ease-out),
-    border-color 0.24s var(--ease-out);
+  padding: 26px 20px 48px;
+  border-radius: 32px 32px 0 0;
+  margin: -24px 0 0;
   position: relative;
   overflow: hidden;
 }
-/* カード自体は操作対象ではないので浮かせず、影と枠だけをわずかに強めて
-   ポインタが乗っている面を示す。タッチ端末には出さない。 */
-@media (hover: hover) {
-  .weather-box:not(.warning-active):not(.heatstroke-box):hover {
-    box-shadow: var(--shadow-card-hover);
-    border-color: var(--hairline);
-  }
-}
-.weather-box::before {
-  content: "";
-  position: absolute;
-  inset: 0 auto 0 0;
-  width: 3px;
-  background: linear-gradient(
-    180deg,
-    var(--brand) 0%,
-    var(--brand-strong) 100%
-  );
-  opacity: 0.72;
+.weather-box.band-alt {
+  background: var(--band-alt);
 }
 .weather-box.warning-active {
   background: var(--warning-bg);
+}
+/* 津波は数値タイルより上に出るため、帯ではなく独立した面にする */
+#tsunami-box {
+  margin: 16px 20px 0;
+  border-radius: 24px;
+  padding: 20px;
   border: 2px solid var(--warning-border);
 }
-.weather-box.warning-active::before {
-  display: none;
-}
 .weather-box.heatstroke-box {
-  border: 2px solid #eab308;
   background: #fefce8;
 }
-.weather-box.heatstroke-box::before {
-  display: none;
-}
 .weather-box.heatstroke-special {
-  border: 2px solid #d97706;
   background: #fffbeb;
 }
 .heatstroke-date {
@@ -569,79 +570,113 @@ h1 .title-sub {
   font-size: 13px;
 }
 .weather-box h2 small {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 400;
+  letter-spacing: 0;
   color: var(--text-sub);
 }
+/* 見出し：1行目に英字の小見出し（.section-label）、2行目に日本語見出しと
+   右端の出典。英字は飾りのバッジではなく小さな色文字にする。 */
 .weather-box h2 {
-  font-size: 1rem;
-  font-weight: 600;
+  font-size: 22px;
+  font-weight: 800;
   margin-top: 0;
-  margin-bottom: 10px;
+  margin-bottom: 8px;
   color: var(--text-main);
-  letter-spacing: -0.28px;
+  letter-spacing: 0.06em;
+  line-height: 1.35;
   display: flex;
-  flex-wrap: nowrap;
-  align-items: center;
-  gap: 7px;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 8px;
 }
 .weather-box h2 > span:not(.section-label):not(.section-source) {
   min-width: 0;
   overflow-wrap: anywhere;
 }
 .section-icon {
-  color: var(--brand);
-  flex-shrink: 0;
-  display: flex;
-  align-items: center;
+  display: none;
 }
 .section-label {
-  font-family: ui-monospace, "SFMono-Regular", Consolas, monospace;
-  font-size: 11px;
+  flex-basis: 100%;
+  font-size: 12px;
   font-weight: 700;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.02em;
   color: var(--brand);
-  background: var(--brand-soft);
-  border: 1px solid var(--hairline);
-  border-radius: 4px;
-  padding: 1px 6px;
-  line-height: 1.6;
-  flex-shrink: 0;
+  line-height: 1.5;
+  /* HTML 上は "TIDE" 等の大文字。先頭だけ大文字の "Tide" に見せる */
+  text-transform: lowercase;
+}
+.section-label::first-letter {
+  text-transform: uppercase;
 }
 .section-source {
   font-size: 11px;
   font-weight: 400;
   color: var(--text-sub);
-  letter-spacing: -0.2px;
+  letter-spacing: 0;
   margin-left: auto;
   flex-shrink: 0;
   white-space: nowrap;
-  font-family: ui-monospace, "SFMono-Regular", Consolas, monospace;
+}
+/* 鮮度の印（app.js の setSourceFreshness が h2[data-fresh] と .section-time を付ける）。
+   ● 緑＝新しい、黄色いピル＝少し古い、赤＝取得失敗。文章の注記は別に出る。 */
+h2[data-fresh] .section-source::before {
+  content: "";
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-right: 5px;
+  border-radius: 50%;
+  vertical-align: 0.08em;
+  background: var(--fresh-ok);
+}
+h2[data-fresh="stale"] .section-source::before {
+  background: var(--fresh-stale);
+}
+h2[data-fresh="error"] .section-source::before {
+  background: var(--warning-border);
+}
+.section-time {
+  font-size: 11px;
+  font-weight: 400;
+  letter-spacing: 0;
+  color: var(--text-sub);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.source-pill {
+  margin-left: 6px;
+  padding: 1px 8px;
+  border-radius: var(--radius-pill);
+  background: var(--fresh-stale-bg);
+  color: var(--fresh-stale-text);
+  font-weight: 700;
 }
 .data-list {
   margin: 0;
   display: grid;
-  gap: 2px;
 }
 .data-row {
   display: flex;
   justify-content: space-between;
+  align-items: baseline;
   gap: 16px;
   margin-bottom: 0;
-  padding: 5px 0;
-  font-size: 15px;
+  padding: 11px 0;
+  font-size: 16px;
   color: var(--text-main);
-  border-bottom: 1px solid var(--box-border);
+  border-bottom: 1px solid var(--line);
 }
 .data-row:last-child {
   border-bottom: 0;
 }
 .data-row dt,
 .data-row > span:first-child {
-  color: var(--text-sub);
+  color: var(--text-main);
   font-size: 14px;
-  font-weight: 500;
-  letter-spacing: -0.28px;
+  font-weight: 400;
+  letter-spacing: 0;
   white-space: nowrap;
   word-break: keep-all;
   flex-shrink: 0;
@@ -668,22 +703,23 @@ h1 .title-sub {
   text-align: center;
   font-size: 14px;
 }
+/* 更新日時＝手動更新ボタン。ヘッダー右上の白いピル。 */
 .current-time {
-  text-align: right;
-  margin-bottom: 16px;
-  background: none;
+  margin-left: auto;
+  background: var(--box-bg);
   border: 0;
-  border-bottom: 1px dashed var(--brand);
-  color: var(--brand);
-  font-size: 12px;
+  border-radius: var(--radius-pill);
+  color: var(--text-main);
+  font: inherit;
+  font-size: 11px;
   font-weight: 500;
-  letter-spacing: -0.28px;
-  font-family: ui-monospace, "SFMono-Regular", Consolas, monospace;
+  line-height: 1.4;
+  text-align: right;
   cursor: pointer;
   transition: opacity 0.2s;
   display: inline-flex;
-  align-items: flex-end;
-  padding: 0 0 2px 12px;
+  align-items: center;
+  padding: 4px 12px 4px 14px;
   min-height: 44px;
 }
 .current-time:focus-visible {
@@ -794,30 +830,23 @@ body.has-floating-alert #refresh-toast {
   white-space: pre-wrap;
   display: none;
 }
+/* 開閉ボタンは箱にせず文字リンク風に（押せる高さ 44px は確保）。 */
 .toggle-btn {
-  background: var(--brand-soft);
-  border: 1px solid var(--hairline);
+  background: none;
+  border: 0;
   color: var(--brand);
-  border-radius: var(--radius-pill);
-  padding: 10px 18px;
+  padding: 10px 0;
   min-height: 44px;
-  font-size: 12px;
-  font-weight: 500;
-  font-family:
-    Inter, "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP",
-    "Noto Sans CJK JP", "Yu Gothic UI", "Yu Gothic", Meiryo, sans-serif;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
   cursor: pointer;
-  margin-top: 8px;
-  letter-spacing: -0.28px;
-  transition:
-    background 0.18s var(--ease-out),
-    color 0.18s var(--ease-out),
-    transform 0.12s var(--ease-out);
+  margin-top: 4px;
+  transition: transform 0.12s var(--ease-out);
 }
 @media (hover: hover) {
   .toggle-btn:hover {
-    background: var(--brand);
-    color: #fff;
+    text-decoration: underline;
   }
 }
 .toggle-btn:focus-visible {
@@ -828,108 +857,214 @@ body.has-floating-alert #refresh-toast {
   transform: scale(0.97);
 }
 
+/* ─── 風予報：時刻ごとの縦棒 ───────────────────────────────
+   1列＝1時間。上から 時刻・風向・最大値・縦棒・平均値。縦棒は 0〜WIND_BAR_MAX_MS
+   (app.js, 15m/s) を --plot-h の高さへ正規化し、濃い面＝平均、その上の薄い面＝最大。
+   背景に 4・8 m/s の点線と「やや強い」「強い」の淡い青の帯を敷く（位置は 15m/s 基準の
+   比率 4/15・8/15 で固定。WIND_BAR_MAX_MS を変えたらここも直す）。 */
 .wind-grid {
-  margin-top: 10px;
+  --plot-h: 96px;
+  display: flex;
+  flex-wrap: wrap;
+  row-gap: 14px;
+  margin-top: 6px;
 }
-/* 見出し行の直後は詰める（見出しと1行目を1つのまとまりとして見せる） */
-.wind-head + .wind-grid {
-  margin-top: 0;
-}
-/* 折りたたむのは4件目以降のみ（直近3件は常時表示する） */
 .wind-grid-more {
   display: none;
+  margin-top: 14px;
 }
 /* display を持つ class 指定は UA の [hidden]{display:none} より強い。
    データなし時に JS が hidden を立てても消えないため、明示的に打ち消す。 */
-.wind-head[hidden] {
+.wind-head[hidden],
+.wind-summary[hidden] {
   display: none;
 }
-/* 見出し行とデータ行で同じ列定義を共有する（数値の縦位置を揃えるため） */
-.wind-head,
 .wind-row {
+  /* 6列＋日付区切り(18px)が1段に収まる幅 */
+  flex: 0 1 calc((100% - 18px) / 6);
   display: grid;
-  grid-template-columns: 48px 1fr 52px 52px;
-  gap: 6px;
-  align-items: center;
-}
-/* 風予報の日付区切り（翌日の最初の行の直前に入る）。 */
-.wind-day {
-  margin-top: 8px;
-  padding: 2px 0;
-  font-size: 11px;
-  font-weight: 700;
-  color: var(--text-sub);
-  letter-spacing: 0.04em;
-}
-/* 「平均」「最大」の意味は列見出しで示す。行ごとに語を繰り返すと
-   屋外で読む文字量が増え、狭幅端末では列も潰れる。 */
-.wind-head {
-  margin-top: 10px;
-  font-size: 10px;
-  color: var(--text-sub);
-  letter-spacing: 0.02em;
-  padding-bottom: 4px;
-  border-bottom: 1px solid var(--box-border);
-}
-.wind-head > span:nth-child(3),
-.wind-head > span:nth-child(4) {
-  text-align: right;
-}
-.wind-row {
-  border-bottom: 1px dashed var(--hairline);
-  padding: 6px 0 9px;
+  grid-template-rows: auto auto calc(var(--plot-h) + 18px) auto;
+  grid-template-areas: "time" "dir" "plot" "avg";
+  justify-items: center;
   font-size: 14px;
-  /* 0〜WIND_BAR_MAX_MS(app.js) を 0〜100% に正規化した1本のバーを、行の下端に
-     4px の帯として敷く。濃い側が平均、その先の薄い側が最大(ガスト)で、
-     ガストは常に平均以上なので「伸びた先が最大」と読める。
-     文字の背面ではなく帯にすることで、本文のコントラストを一切落とさない。 */
-  background-image: linear-gradient(
-    90deg,
-    var(--wind-bar-avg) 0 calc(var(--w, 0) * 1%),
-    var(--wind-bar-gust) calc(var(--w, 0) * 1%) calc(var(--g, 0) * 1%),
-    transparent calc(var(--g, 0) * 1%)
-  );
-  background-repeat: no-repeat;
-  background-size: 100% 4px;
-  background-position: 0 100%;
-}
-.wind-time {
-  color: var(--text-sub);
-  white-space: nowrap;
-  font-family: ui-monospace, "SFMono-Regular", Consolas, monospace;
-}
-.wind-dir {
-  color: var(--text-main);
-  font-weight: 500;
   min-width: 0;
 }
+.wind-time {
+  grid-area: time;
+  font-size: 11px;
+  color: var(--text-sub);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.wind-row.is-now .wind-time {
+  color: var(--brand);
+  font-weight: 700;
+}
+.wind-dir {
+  grid-area: dir;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  margin-top: 4px;
+  font-size: 10px;
+  color: var(--text-main);
+  white-space: nowrap;
+}
 /* 風向矢印。絵文字・記号フォントに依存させず mask で敷く（注記アイコンと同じ
-   方式）。border の正三角形は上下がほぼ対称で、22.5°刻みの回転差が読めな
-   かったため軸付きの形にした。既定で上（北）向き、--deg は「風が向かう方位」。 */
+   方式）。既定で上（北）向き、--deg は「風が向かう方位」。 */
 .wind-arrow {
   display: inline-block;
-  width: 13px;
-  height: 13px;
-  margin-right: 5px;
-  vertical-align: -0.16em;
+  width: 16px;
+  height: 16px;
   background-color: var(--brand);
   -webkit-mask: var(--icon-wind-arrow) center / contain no-repeat;
   mask: var(--icon-wind-arrow) center / contain no-repeat;
   transform: rotate(var(--deg, 0deg));
 }
-/* 単位は列見出しに1度だけ出し、行では数値のみにする（折り返し防止・視線短縮）。 */
-.wind-speed,
+.wind-bar {
+  grid-area: plot;
+  align-self: stretch;
+  justify-self: stretch;
+  background-image:
+    linear-gradient(
+      to top,
+      var(--wind-bar-avg) 0 calc(var(--w, 0) * 1%),
+      var(--wind-bar-gust) calc(var(--w, 0) * 1%) calc(var(--g, 0) * 1%),
+      transparent calc(var(--g, 0) * 1%)
+    ),
+    repeating-linear-gradient(
+      90deg,
+      var(--wind-line-strong) 0 3px,
+      transparent 3px 6px
+    ),
+    repeating-linear-gradient(
+      90deg,
+      var(--wind-line-mid) 0 3px,
+      transparent 3px 6px
+    ),
+    linear-gradient(
+      to top,
+      transparent 0 26.667%,
+      var(--wind-zone-mid) 26.667% 53.333%,
+      var(--wind-zone-strong) 53.333% 100%
+    );
+  background-repeat: no-repeat;
+  background-size:
+    16px var(--plot-h),
+    100% 1px,
+    100% 1px,
+    100% var(--plot-h);
+  background-position:
+    center bottom,
+    0 calc(100% - var(--plot-h) * 0.5333),
+    0 calc(100% - var(--plot-h) * 0.2667),
+    0 100%;
+}
+/* 最大値は縦棒の先端のすぐ上、平均値は縦棒の下に置く。 */
 .wind-gust {
-  text-align: right;
-  font-family: ui-monospace, "SFMono-Regular", Consolas, monospace;
+  grid-area: plot;
+  align-self: end;
+  z-index: 1;
+  margin-bottom: calc(var(--g, 0) * var(--plot-h) / 100 + 2px);
+  font-size: 11px;
+  line-height: 1.2;
+  color: var(--text-sub);
+  font-variant-numeric: tabular-nums;
 }
 .wind-speed {
+  grid-area: avg;
+  margin-top: 4px;
   color: var(--brand);
-  font-weight: 600;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
 }
-.wind-gust {
+/* 日付区切り：翌日の最初の列の前に入る細い縦の仕切り。 */
+.wind-day {
+  flex: 0 0 18px;
+  box-sizing: border-box;
+  min-width: 0;
+  align-self: stretch;
+  writing-mode: vertical-rl;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  border-left: 1px dashed var(--line);
+  font-size: 10px;
+  font-weight: 700;
   color: var(--text-sub);
+  letter-spacing: 0.2em;
+}
+/* 凡例（平均・最大・帯の意味）。 */
+.wind-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  margin-top: 8px;
+  font-size: 11px;
+  color: var(--text-sub);
+}
+.wl::before {
+  content: "";
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 4px;
+  border-radius: 2px;
+  vertical-align: -0.1em;
+}
+.wl-avg::before {
+  background: var(--wind-bar-avg);
+}
+.wl-gust::before {
+  background: var(--wind-bar-gust);
+}
+.wl-mid::before {
+  background: var(--wind-zone-mid);
+  outline: 1px dashed var(--wind-line-mid);
+}
+.wl-strong::before {
+  background: var(--wind-zone-strong);
+  outline: 1px dashed var(--wind-line-strong);
+}
+/* 要約行：「この先3時間 ｜ 陸風（オフショア） やや強い 平均5m/s台、最大10m/s前後」 */
+.wind-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  margin: 4px 0 0;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.wind-summary-lead {
   font-size: 12px;
+  color: var(--text-sub);
+}
+.wind-summary-type {
+  font-weight: 800;
+  color: var(--text-main);
+}
+.wind-summary-level {
+  padding: 1px 10px;
+  border-radius: var(--radius-pill);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--brand-strong);
+  background: var(--brand-soft);
+}
+.wind-summary-level.is-mid {
+  background: var(--wind-zone-mid);
+  box-shadow: inset 0 0 0 1px var(--wind-line-mid);
+}
+.wind-summary-level.is-strong {
+  background: var(--wind-zone-strong);
+  box-shadow: inset 0 0 0 1px var(--wind-line-strong);
+}
+.wind-summary-text {
+  font-size: 13px;
+  color: var(--text-main);
 }
 .warning-none {
   font-size: 14px;
@@ -1202,7 +1337,7 @@ p.note strong a {
    実レイアウトはカードの連なりなので、細い線を並べると読込完了で高さが急増し
    レイアウトシフトになる。カード型で実際の高さに寄せる。 */
 .hero-cards-skeleton {
-  margin-bottom: 18px;
+  margin: 16px 0 24px;
 }
 .skeleton-hero-card {
   background: var(--skeleton-base);
@@ -1225,8 +1360,13 @@ p.note strong a {
 }
 .section-error {
   display: none;
+  margin-top: 8px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--warning-bg);
   color: var(--warning-border);
   font-size: 14px;
+  font-weight: 600;
 }
 /* データ鮮度の警告表示（更新停止・古いデータの明示）。
    hidden 属性でトグルするため display は指定しない。 */
@@ -1243,8 +1383,8 @@ p.note strong a {
   font-weight: 600;
   line-height: 1.5;
 }
-.current-time.is-stale {
-  border-bottom-color: var(--warning-border);
+.current-time.is-stale,
+.current-time.is-stale::after {
   color: var(--warning-border);
 }
 .hidden {
@@ -1257,23 +1397,24 @@ p.note strong a {
   justify-content: flex-end;
   align-items: flex-end;
   gap: 8px;
-  margin-bottom: 4px;
+  padding: 0 20px 4px;
+  background: var(--box-bg);
 }
 /* 今の海の情報を共有（共有シート／クリップボード）。更新日時の左に置く */
 .share-btn {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  min-height: 32px;
-  margin-bottom: 18px;
-  padding: 4px 12px;
-  border: 1px solid var(--hairline);
+  min-height: 44px;
+  margin: 8px 0 20px;
+  padding: 0 20px;
+  border: 2px solid var(--brand);
   border-radius: var(--radius-pill);
-  background: var(--brand-soft);
+  background: var(--box-bg);
   color: var(--brand);
   font: inherit;
-  font-size: 12px;
-  font-weight: 600;
+  font-size: 13px;
+  font-weight: 700;
   cursor: pointer;
   transition:
     background-color 0.2s var(--ease-out),
@@ -1296,7 +1437,7 @@ p.note strong a {
 }
 @media (hover: hover) {
   .share-btn:hover {
-    background: var(--hairline);
+    background: var(--brand-soft);
   }
 }
 .share-btn:active {
@@ -1407,9 +1548,10 @@ p.note strong a {
 /* 「更新日時」ボタンは通常＝更新アイコン、鮮度警告時＝警告アイコン。 */
 .current-time::after {
   --icon: var(--icon-refresh);
-  margin-left: 5px;
-  align-self: flex-end;
-  margin-bottom: 3px;
+  margin-left: 6px;
+  color: var(--brand);
+  width: 1.3em;
+  height: 1.3em;
 }
 .current-time.is-stale::after {
   --icon: var(--icon-warning);
@@ -1502,8 +1644,11 @@ p.note strong a {
 .tide-week[open] > summary::after {
   transform: translateY(1px) rotate(-135deg);
 }
+/* 開いた中身を 0.2s でなじませる（週間潮汐表・風予報の「この先の風」で共通）。
+   風予報は JS が display を none→flex に切り替えるので、表示のたびに再生される。 */
 @media (prefers-reduced-motion: no-preference) {
-  .tide-week[open] > .data-list {
+  .tide-week[open] > .data-list,
+  .wind-grid-more {
     animation: tide-week-reveal 0.2s var(--ease-out);
   }
   @keyframes tide-week-reveal {
@@ -1627,41 +1772,14 @@ p.note strong a {
 /* ダークモード時のコンポーネント上書き（ライト定義より後に置き優先）。
    スケルトンとトーストは固定色のためダークで浮くのを防ぐ。 */
 @media (prefers-color-scheme: dark) {
-  body::before {
-    background:
-      radial-gradient(
-        circle at 22% 8%,
-        rgba(0, 111, 192, 0.18),
-        transparent 26%
-      ),
-      radial-gradient(
-        circle at 88% 4%,
-        rgba(159, 208, 246, 0.1),
-        transparent 28%
-      ),
-      linear-gradient(180deg, transparent 48%, rgba(0, 111, 192, 0.12) 100%);
-  }
-  .container {
-    border-color: rgba(255, 255, 255, 0.08);
-  }
-  header {
-    background: linear-gradient(
-      135deg,
-      rgba(255, 255, 255, 0.04),
-      var(--brand-soft)
-    );
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.14);
-  }
   .weather-box.heatstroke-special {
     background: #422006;
-    border-color: #f59e0b;
   }
   .weather-box.heatstroke-box:not(.heatstroke-special) {
     background: #35300b;
-    border-color: #facc15;
   }
-  .weather-box {
-    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.18);
+  .hero-card:first-child {
+    background: #0b5c9e;
   }
   .site-bar {
     background: rgba(30, 30, 30, 0.88);
@@ -1684,23 +1802,20 @@ p.note strong a {
 
 @media (max-width: 420px) {
   body {
-    padding: 12px 10px;
     font-size: 14px;
   }
-  .container {
-    padding: 24px 14px 18px;
-    border-radius: 14px;
-  }
   header {
-    padding: 12px 10px 11px;
-    margin-bottom: 14px;
+    padding: 14px 16px 0;
   }
   h1 {
     gap: 8px;
     flex-wrap: nowrap;
   }
   .logo-text {
-    font-size: 1.72rem;
+    font-size: 1.35rem;
+  }
+  .subtitle {
+    font-size: 15px;
   }
   .site-bar {
     gap: 6px;
@@ -1713,18 +1828,15 @@ p.note strong a {
     font-size: 10px;
     max-width: 55vw;
   }
-  h1 .title-sub {
-    transform: translateY(1px);
-    white-space: nowrap;
-  }
   .hero-cards {
-    gap: 6px;
+    gap: 5px;
+    margin: 14px 16px 40px;
   }
   .hero-card {
     padding: 10px 2px 8px;
   }
   .hero-card-label {
-    font-size: 11px;
+    font-size: 10px;
     gap: 3px;
   }
   .hero-card-value {
@@ -1735,34 +1847,13 @@ p.note strong a {
     margin-left: 1px;
   }
   .weather-box {
-    padding: 14px 16px;
-    margin-bottom: 10px;
+    padding: 24px 16px 46px;
   }
   .footer {
     padding-inline: 12px;
   }
-  .weather-box h2 {
-    gap: 6px;
-  }
   .data-row {
     gap: 10px;
-  }
-  .wind-head,
-  .wind-row {
-    grid-template-columns: 46px 1fr 46px 46px;
-    gap: 4px;
-  }
-}
-
-/* 320px 級の端末では、見出しが1行に収まらず「風予 / 報」のように語中で折れる。
-   情報源ラベルを2行目へ逃がして見出し本体に幅を返す（ラベルは消さない）。 */
-@media (max-width: 360px) {
-  .weather-box h2 {
-    flex-wrap: wrap;
-    row-gap: 2px;
-  }
-  .weather-box h2 > span:not(.section-label):not(.section-source) {
-    overflow-wrap: normal;
   }
 }
 
@@ -1775,9 +1866,6 @@ p.note strong a {
     --hairline: rgba(0, 111, 192, 0.4);
     --brand-soft: rgba(0, 111, 192, 0.16);
     --wind-bar-gust: rgba(0, 111, 192, 0.32);
-  }
-  .container {
-    border-color: var(--hairline);
   }
   .data-row {
     border-bottom-color: var(--box-border);

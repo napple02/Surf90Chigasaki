@@ -19,14 +19,17 @@ sitemap: false
     />
     <link
       rel="stylesheet"
-      href="{{ site.baseurl }}/assets/css/style.min.css?v=9"
+      href="{{ site.baseurl }}/assets/css/style.min.css?v=10"
     />
     <!-- Web フォントは読み込まない。エラーページに追加リクエストを増やさず、
          ロゴは system sans の weight 900 へフォールバックさせる（三原則2）。 -->
     <style>
       .nf-wrap {
         text-align: center;
-        padding: 18px 0 28px;
+        margin: 24px 20px 0;
+        padding: 36px 20px 40px;
+        border-radius: 24px;
+        background: var(--box-bg);
       }
       .nf-code {
         font-family: ui-monospace, "SFMono-Regular", Consolas, monospace;
@@ -76,12 +79,34 @@ sitemap: false
   <body>
     <div class="container">
       <header>
-        <h1>
-          <span class="logo-text">{{ site.data.site.name }}</span>
-          <span class="title-divider" aria-hidden="true">|</span>
-          <span class="title-sub">{{ site.data.site.area_label }}</span>
-        </h1>
-        <span class="subtitle">{{ site.data.site.tagline }}</span>
+        <div class="header-top">
+          <h1>
+            <svg
+              class="logo-mark"
+              xmlns="http://www.w3.org/2000/svg"
+              width="30"
+              height="30"
+              viewBox="0 0 30 30"
+              aria-hidden="true"
+            >
+              <circle cx="15" cy="15" r="15" fill="#006fc0" />
+              <path
+                d="M5 18C9 12 13 12 15 17s7 4 10-2"
+                fill="none"
+                stroke="#fff"
+                stroke-width="2.4"
+                stroke-linecap="round"
+              />
+            </svg>
+            <span class="logo-stack">
+              <span class="logo-text">{{ site.data.site.name }}</span>
+              <span class="title-sub">{{ site.data.site.area_label }}</span>
+            </span>
+          </h1>
+        </div>
+        <div class="header-catch">
+          <span class="subtitle">{{ site.data.site.tagline }}</span>
+        </div>
       </header>
 
       <main class="nf-wrap">

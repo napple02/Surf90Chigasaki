@@ -70,7 +70,7 @@ lang: ja
     <meta
       name="theme-color"
       media="(prefers-color-scheme: light)"
-      content="#006fc0"
+      content="#f2f4f6"
     />
     <meta
       name="theme-color"
@@ -230,7 +230,7 @@ lang: ja
          上げたら sw.js の ASSETS と CACHE_NAME も合わせる。 -->
     <link
       rel="stylesheet"
-      href="{{ site.baseurl }}/assets/css/style.min.css?v=9"
+      href="{{ site.baseurl }}/assets/css/style.min.css?v=10"
     />
 
     <!-- グラフ描画ライブラリは async。app.js は whenChartReady() で到着を待って
@@ -255,7 +255,7 @@ lang: ja
          Stale-While-Revalidate で返すため、据え置くと再訪1回目は「新しい HTML ＋
          古い JS」になり、追加したボタンが動かない（v3: 英語切替で実際に発生）。
          sw.js の ASSETS と CACHE_NAME、404.html の style.min.css も合わせて更新する。 -->
-    <script src="{{ site.baseurl }}/assets/js/app.min.js?v=6" defer></script>
+    <script src="{{ site.baseurl }}/assets/js/app.min.js?v=7" defer></script>
     <script
       src="{{ site.baseurl }}/assets/js/sw-register.js"
       data-sw-url="{{ site.baseurl }}/sw.js"
@@ -275,12 +275,53 @@ lang: ja
     </noscript>
     <div class="container">
       <header>
-        <h1>
-          <span class="logo-text">{{ site.data.site.name }}</span>
-          <span class="title-divider" aria-hidden="true">|</span>
-          <span class="title-sub">{{ site.data.site.area_label }}</span>
-        </h1>
-        <span class="subtitle">{{ site.data.site.tagline }}</span>
+        <div class="header-top">
+          <h1>
+            <svg
+              class="logo-mark"
+              xmlns="http://www.w3.org/2000/svg"
+              width="30"
+              height="30"
+              viewBox="0 0 30 30"
+              aria-hidden="true"
+            >
+              <circle cx="15" cy="15" r="15" fill="#006fc0" />
+              <path
+                d="M5 18C9 12 13 12 15 17s7 4 10-2"
+                fill="none"
+                stroke="#fff"
+                stroke-width="2.4"
+                stroke-linecap="round"
+              />
+            </svg>
+            <span class="logo-stack">
+              <span class="logo-text">{{ site.data.site.name }}</span>
+              <span class="title-sub">{{ site.data.site.area_label }}</span>
+            </span>
+          </h1>
+          <button
+            type="button"
+            id="current-time"
+            class="current-time"
+            aria-live="polite"
+            aria-label="データを手動で更新"
+          ></button>
+        </div>
+        <div class="header-catch">
+          <span class="subtitle">{{ site.data.site.tagline }}</span>
+          <svg
+            class="header-waves"
+            xmlns="http://www.w3.org/2000/svg"
+            width="76"
+            height="44"
+            viewBox="0 0 76 44"
+            aria-hidden="true"
+          >
+            <circle cx="56" cy="12" r="9" fill="#ffd95a" />
+            <path d="M0 26c12-8 24-8 36 0s24 8 40 0v18H0Z" fill="#006fc0" />
+            <path d="M0 34c14-6 28-6 40 0s24 6 36 0v10H0Z" fill="#00559a" />
+          </svg>
+        </div>
       </header>
 
       <main id="main-content">
@@ -339,28 +380,7 @@ lang: ja
               aria-label="波高セクションへ移動"
             >
               <span class="hero-card-label"
-                ><svg
-                  xmlns="http://www.w3.org/2000/svg"
-                  width="13"
-                  height="13"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="2"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  aria-hidden="true"
-                >
-                  <path
-                    d="M2 6c.6.5 1.2 1 2.5 1C7 7 7 5 9.5 5c2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"
-                  />
-                  <path
-                    d="M2 12c.6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"
-                  />
-                  <path
-                    d="M2 18c.6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"
-                  /></svg
-                >WAVE</span
+                >Wave <span class="hero-card-jp">波高</span></span
               >
               <div class="hero-value-group">
                 <span class="hero-card-value" id="hero-wave"
@@ -377,22 +397,7 @@ lang: ja
               aria-label="海水温セクションへ移動"
             >
               <span class="hero-card-label"
-                ><svg
-                  xmlns="http://www.w3.org/2000/svg"
-                  width="13"
-                  height="13"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="2"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  aria-hidden="true"
-                >
-                  <path
-                    d="M14 14.76V3.5a2.5 2.5 0 0 0-5 0v11.26a4.5 4.5 0 1 0 5 0z"
-                  /></svg
-                >SEA</span
+                >Sea <span class="hero-card-jp">水温</span></span
               >
               <div class="hero-value-group">
                 <span class="hero-card-value" id="hero-sea-temp"
@@ -409,27 +414,7 @@ lang: ja
               aria-label="気温セクションへ移動"
             >
               <span class="hero-card-label"
-                ><svg
-                  xmlns="http://www.w3.org/2000/svg"
-                  width="13"
-                  height="13"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="2"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  aria-hidden="true"
-                >
-                  <path
-                    d="M14 14.76V3.5a2.5 2.5 0 0 0-5 0v11.26a4.5 4.5 0 1 0 5 0z"
-                  />
-                  <path d="M20 9a2 2 0 1 0 0-4 2 2 0 0 0 0 4z" />
-                  <path d="M20 3v2" />
-                  <path d="M20 9v2" />
-                  <path d="M23 6h-2" />
-                  <path d="M17 6h-2" /></svg
-                >AIR</span
+                >Air <span class="hero-card-jp">気温</span></span
               >
               <div class="hero-value-group">
                 <span class="hero-card-value" id="hero-temp"
@@ -446,22 +431,7 @@ lang: ja
               aria-label="風速セクションへ移動"
             >
               <span class="hero-card-label"
-                ><svg
-                  xmlns="http://www.w3.org/2000/svg"
-                  width="13"
-                  height="13"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="2"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  aria-hidden="true"
-                >
-                  <path d="M17.7 7.7a2.5 2.5 0 1 1 1.8 4.3H2" />
-                  <path d="M9.6 4.6A2 2 0 1 1 11 8H2" />
-                  <path d="M12.6 19.4A2 2 0 1 0 14 16H2" /></svg
-                >WIND</span
+                >Wind <span class="hero-card-jp">風</span></span
               >
               <div class="hero-value-group">
                 <span class="hero-card-value" id="hero-wind"
@@ -496,11 +466,11 @@ lang: ja
                 <p id="tide-stale" class="stale-note" data-nosnippet hidden></p>
                 <dl class="data-list">
                   <div class="data-row">
-                    <dt>潮回り:</dt>
+                    <dt>潮回り</dt>
                     <dd id="tide-type"><span data-nosnippet>--</span></dd>
                   </div>
                   <div class="data-row" id="sun-row" hidden>
-                    <dt>日の出・日の入:</dt>
+                    <dt>日の出・日の入</dt>
                     <dd class="sun-times">
                       <span id="sun-rise">--</span
                       ><span class="sun-sep" aria-hidden="true">/</span
@@ -510,7 +480,7 @@ lang: ja
                 </dl>
                 <dl class="data-list" id="tide-extremes-container">
                   <div class="data-row">
-                    <dt>満潮・干潮:</dt>
+                    <dt>満潮・干潮</dt>
                     <dd id="tide-status">
                       <span data-nosnippet>読み込み中...</span>
                     </dd>
@@ -546,7 +516,7 @@ lang: ja
                 </p>
               </div>
 
-              <div class="weather-box" id="wave-guid-box">
+              <div class="weather-box band-alt" id="wave-guid-box">
                 <h2>
                   {% include icons/waves.svg %}<span class="section-label"
                     >WAVE</span
@@ -594,11 +564,11 @@ lang: ja
                 <p id="sea-stale" class="stale-note" data-nosnippet hidden></p>
                 <dl class="data-list">
                   <div class="data-row">
-                    <dt>波 高:</dt>
+                    <dt>波高</dt>
                     <dd id="wave-height"><span data-nosnippet>-- m</span></dd>
                   </div>
                   <div class="data-row">
-                    <dt>海水温:</dt>
+                    <dt>海水温</dt>
                     <dd id="sea-temp"><span data-nosnippet>--℃</span></dd>
                   </div>
                 </dl>
@@ -608,7 +578,7 @@ lang: ja
               </div>
             </div>
             <div class="board-col">
-              <div class="weather-box" id="jma-warning-box">
+              <div class="weather-box band-alt" id="jma-warning-box">
                 <h2>
                   {% include icons/alert.svg %}<span class="section-label"
                     >ALERT</span
@@ -692,23 +662,23 @@ lang: ja
                 <div id="jma-forecast-content" class="hidden">
                   <dl class="data-list">
                     <div class="data-row">
-                      <dt>天 気:</dt>
+                      <dt>天気</dt>
                       <dd id="jma-weather"><span data-nosnippet>--</span></dd>
                     </div>
                     <div class="data-row" id="jma-wave-row" hidden>
-                      <dt>海上の波:</dt>
+                      <dt>海上の波</dt>
                       <dd id="jma-wave"><span data-nosnippet>--</span></dd>
                     </div>
                     <div class="data-row">
-                      <dt>降水確率:</dt>
+                      <dt>降水確率</dt>
                       <dd id="jma-pop"><span data-nosnippet>--</span></dd>
                     </div>
                     <div class="data-row">
-                      <dt>最高/最低:</dt>
+                      <dt>最高/最低</dt>
                       <dd id="jma-temp"><span data-nosnippet>-- / --</span></dd>
                     </div>
                     <div class="data-row" id="jma-tomorrow-row">
-                      <dt>明 日:</dt>
+                      <dt>明日</dt>
                       <dd id="jma-tomorrow"><span data-nosnippet>--</span></dd>
                     </div>
                   </dl>
@@ -727,7 +697,7 @@ lang: ja
                   <div class="jma-overview" id="jma-overview-text">
                     <dl class="data-list">
                       <div class="data-row" id="jma-wind-row">
-                        <dt>風:</dt>
+                        <dt>風</dt>
                         <dd id="jma-wind"><span data-nosnippet>--</span></dd>
                       </div>
                     </dl>
@@ -747,7 +717,7 @@ lang: ja
                 </p>
               </div>
 
-              <div class="weather-box" id="wind-forecast-box">
+              <div class="weather-box band-alt" id="wind-forecast-box">
                 <h2>
                   {% include icons/wind.svg %}<span class="section-label"
                     >WIND</span
@@ -766,11 +736,14 @@ lang: ja
                   <!-- 列見出しは視覚用。各行が読み上げ用の「平均/最大」と単位を
                    自前で持つため、支援技術には対応の取れない見出し行を
                    読ませない。 -->
+                  <p id="wind-summary" class="wind-summary" hidden></p>
+                  <!-- 凡例は視覚用。各列が読み上げ用の「平均/最大」と単位を自前で持つ。 -->
                   <div class="wind-head" id="wind-head" aria-hidden="true">
-                    <span>時刻</span>
-                    <span>風向</span>
-                    <span>平均 m/s</span>
-                    <span>最大 m/s</span>
+                    <span class="wl wl-avg">平均</span>
+                    <span class="wl wl-gust">最大</span>
+                    <span>m/s</span>
+                    <span class="wl wl-mid">やや強い 4〜8</span>
+                    <span class="wl wl-strong">強い 8〜</span>
                   </div>
                   <div class="wind-grid" id="wind-forecast-list"></div>
                   <button
@@ -814,23 +787,23 @@ lang: ja
                 ></p>
                 <dl class="data-list">
                   <div class="data-row">
-                    <dt>気 温:</dt>
+                    <dt>気温</dt>
                     <dd id="temp"><span data-nosnippet>--℃</span></dd>
                   </div>
                   <div class="data-row">
-                    <dt>湿 度:</dt>
+                    <dt>湿度</dt>
                     <dd id="humidity"><span data-nosnippet>-- %</span></dd>
                   </div>
                   <div class="data-row">
-                    <dt>風 速:</dt>
+                    <dt>風速</dt>
                     <dd id="wind"><span data-nosnippet>-- m/s</span></dd>
                   </div>
                   <div class="data-row">
-                    <dt>風 向:</dt>
+                    <dt>風向</dt>
                     <dd id="wind-dir"><span data-nosnippet>-- °</span></dd>
                   </div>
                   <div class="data-row">
-                    <dt>降水量（1時間）:</dt>
+                    <dt>降水量（1時間）</dt>
                     <dd id="precip-1h"><span data-nosnippet>-- mm</span></dd>
                   </div>
                 </dl>
@@ -859,13 +832,6 @@ lang: ja
           <button type="button" id="share-btn" class="share-btn" hidden>
             共有
           </button>
-          <button
-            type="button"
-            id="current-time"
-            class="current-time"
-            aria-live="polite"
-            aria-label="データを手動で更新"
-          ></button>
         </div>
       </main>
 
